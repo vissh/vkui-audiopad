@@ -15,7 +15,7 @@
       ],
       "enabled": true,
       "environment": {
-        "VKUI_VERSION": "8.4.3"
+        "VKUI_VERSION": "8.5.2"
       }
     },
     "chrome-devtools": {
