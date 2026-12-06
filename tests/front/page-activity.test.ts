@@ -38,11 +38,16 @@ it('keeps hidden search inputs out of typing and focus updates, then restores th
   const browser = createChrome({ activeTab: { tab: 'general' } })
   const { PageActivityContext } = await import('@/shared/lib/page-activity')
   const { SearchInput } = await import('@/features/search')
+  const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
   const { ConfigProvider } = await import('@vkontakte/vkui')
-  const tree = (secondActive: boolean) => createElement(ConfigProvider, {
-    children: createElement('div', {},
-      createElement(PageActivityContext.Provider, { value: !secondActive, children: createElement('div', { hidden: secondActive }, createElement(SearchInput)) }),
-      createElement(PageActivityContext.Provider, { value: secondActive, children: createElement('div', { hidden: !secondActive }, createElement(SearchInput)) }))
+  const client = new QueryClient()
+  const tree = (secondActive: boolean) => createElement(QueryClientProvider, {
+    client,
+    children: createElement(ConfigProvider, {
+      children: createElement('div', {},
+        createElement(PageActivityContext.Provider, { value: !secondActive, children: createElement('div', { hidden: secondActive }, createElement(SearchInput)) }),
+        createElement(PageActivityContext.Provider, { value: secondActive, children: createElement('div', { hidden: !secondActive }, createElement(SearchInput)) }))
+    })
   })
   const view = render(tree(false))
   await act(async () => { await browser.api.storage.local.get() })

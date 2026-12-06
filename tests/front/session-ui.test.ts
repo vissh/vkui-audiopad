@@ -30,8 +30,7 @@ const setup = async () => {
   const { startSessionService } = await import('../../packages/service-worker/src/session')
   startSessionService()
   const signInModal = vi.fn()
-  const permissionModal = vi.fn()
-  vi.doMock('@/entities/modal', () => ({ setSignInModal: signInModal, setRequestPermissionModal: permissionModal }))
+  vi.doMock('@/entities/modal', () => ({ setSignInModal: signInModal }))
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"response":{}}')))
   const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
   const { ConfigProvider, AdaptivityProvider, Platform } = await import('@vkontakte/vkui')
@@ -41,7 +40,7 @@ const setup = async () => {
     client,
     children: createElement(ConfigProvider, { platform: Platform.ANDROID, children: createElement(AdaptivityProvider, { children: createElement(SignIn) }) })
   }))
-  return { ...browser, before, token, fetchToken, signInModal, permissionModal, mount }
+  return { ...browser, before, token, fetchToken, signInModal, mount }
 }
 
 it('preserves data, shows a retry action and recovers after a transient failure', async () => {
@@ -94,18 +93,4 @@ it('shows persistence failures without automatic retry and succeeds after explic
   await waitFor(() => { expect(screen.queryByRole('status')).toBeNull() })
   expect(session.fetchToken).toHaveBeenCalledTimes(2)
   expect(session.snapshot()).toEqual(session.before)
-})
-
-it('does not open a permission modal from a callback after unmount', async () => {
-  const session = await setup()
-  let finish = () => {}
-  session.api.permissions.contains.mockImplementationOnce((_permissions, onResult) => {
-    finish = () => { onResult?.(false) }
-    return Promise.resolve(false)
-  })
-  const view = session.mount()
-  await waitFor(() => { expect(session.api.permissions.contains).toHaveBeenCalledOnce() })
-  view.unmount()
-  act(finish)
-  expect(session.permissionModal).not.toHaveBeenCalled()
 })

@@ -1,6 +1,5 @@
-import { Icon36PlaylistOutline } from '@vkontakte/icons'
-import { HorizontalCell, Image } from '@vkontakte/vkui'
 import { type FC } from 'react'
+import { AlbumCell } from '@/entities/album'
 import { openPlaylistPage } from '@/shared/model'
 import { type Album as AlbumType } from '@/shared/types'
 
@@ -14,15 +13,5 @@ export const Banner: FC<BannerProps> = ({ userId, album }) => {
     openPlaylistPage(userId, album)
   }
 
-  return (
-    <HorizontalCell
-      size='auto'
-      title={album.title}
-      subtitle={album.authorName}
-      extraSubtitle={album.infoLine}
-      onClick={openAlbum}
-    >
-      <Image widthSize={350} heightSize={175} size={175} src={album.coverUrl} loading='lazy' alt='' fallbackIcon={<Icon36PlaylistOutline />} />
-    </HorizontalCell>
-  )
+  return <AlbumCell album={album} banner onClick={openAlbum} />
 }

@@ -106,6 +106,11 @@ const toAlbumsCatalogBlock = (parsedCatalogBlocks: ParsedCatalogBlock, albums: R
       if (isBanner) {
         const [ownerId, playlistId, accessHash] = pl.id.split('_')
         const existing = albums[`${ownerId}_${playlistId}`]
+        const playlistAuthor = existing?.authorName ?? ''
+        const bannerAuthor = pl.authorAvatarUrl ? pl.text : ''
+        const authorName = (existing?.authorIsSubtitle === true ? '' : playlistAuthor) || bannerAuthor
+        const caption = pl.text || existing?.authorName || ''
+        const authorAvatarUrl = existing?.authorAvatarUrl || (!pl.text || pl.text === authorName ? pl.authorAvatarUrl : undefined)
         return {
           id: playlistId,
           blockId,
@@ -122,9 +127,12 @@ const toAlbumsCatalogBlock = (parsedCatalogBlocks: ParsedCatalogBlock, albums: R
           coverUrl: pl.img,
           gridCoverUrls: [pl.img],
           authorLine: existing?.authorLine || pl.subtitle,
-          authorName: pl.text || existing?.authorName || '',
-          authorAvatarUrl: pl.authorAvatarUrl,
-          infoLine: pl.subtext || existing?.infoLine || ''
+          authorName: authorName || caption,
+          authorAvatarUrl,
+          authorArtists: existing?.authorArtists,
+          authorOwnerId: existing?.authorOwnerId,
+          authorIsSubtitle: authorName.length === 0,
+          infoLine: [authorName && caption !== authorName ? caption : '', pl.subtext || existing?.infoLine].filter(Boolean).join(' · ')
         }
       } else {
         const album = albums[pl.id]

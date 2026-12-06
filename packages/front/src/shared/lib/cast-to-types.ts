@@ -47,9 +47,59 @@ export const toAlbum = (raw: commonTypes.JSONValue): Album => {
     ...toTitlePlaylist(playlist),
     coverUrl: coverUrl.length > 0 ? coverUrl : gridCoverUrls.length > 0 ? gridCoverUrls[0] : '',
     gridCoverUrls,
-    authorLine: getText(cast.safeCastToString(playlist.authorLine)),
-    authorName: getText(cast.safeCastToString(playlist.authorName)),
+    ...readAlbumAuthor(playlist),
     infoLine: cast.safeCastToString(playlist.infoLine)
+  }
+}
+
+const readAlbumAuthor = (playlist: commonTypes.JSONObject) => {
+  const line = cast.safeCastToString(playlist.authorLine)
+  const authorMarkup = /<a[\s>]/i.test(line) ? parseFromString(line) : null
+  const authorLine = authorMarkup?.documentElement.textContent ?? getText(line)
+  const authorName = getText(cast.safeCastToString(playlist.authorName))
+  const links = Array.from(authorMarkup?.querySelectorAll('a[href]') ?? [])
+  const artists = links.flatMap(link => {
+    const path = vkAuthorPath(link.getAttribute('href') ?? '')
+    const match = /^\/artist\/([\w-]+)$/.exec(path)
+    const name = link.textContent?.trim()
+    return match != null && name ? [{ id: match[1], name }] : []
+  })
+  const href = cast.safeCastToString(playlist.authorHref) || links[0]?.getAttribute('href') || ''
+  const path = vkAuthorPath(href)
+  const artistId = /^\/artist\/([\w-]+)$/.exec(path)?.[1]
+  const profile = /^\/id([1-9]\d*)$/.exec(path)?.[1]
+  const group = /^\/(?:public|club)([1-9]\d*)$/.exec(path)?.[1]
+  const authorOwnerId = /^\/audios(-?[1-9]\d*)$/.exec(path)?.[1] ?? profile ?? (group == null ? undefined : `-${group}`)
+  const name = authorName || (artists.length > 0 ? authorLine : '')
+
+  let authorArtists: commonTypes.TrackArtist[] | undefined
+  if (artists.length > 0) {
+    if (artists.map(artist => artist.name).join(', ') === name) {
+      authorArtists = artists
+    } else {
+      const names = name.split(',').map(entry => entry.trim()).filter(Boolean)
+      if (artists.every(artist => names.includes(artist.name))) {
+        authorArtists = names.map(name => artists.find(artist => artist.name === name) ?? { id: '', name })
+      }
+    }
+  } else if (artistId != null && name) {
+    authorArtists = [{ id: artistId, name }]
+  }
+
+  return {
+    authorLine,
+    authorName: name,
+    authorArtists,
+    authorOwnerId
+  }
+}
+
+const vkAuthorPath = (href: string) => {
+  try {
+    const url = new URL(href, 'https://vk.ru')
+    return url.protocol === 'https:' && ['vk.ru', 'vk.com'].includes(url.hostname) ? url.pathname : ''
+  } catch {
+    return ''
   }
 }
 

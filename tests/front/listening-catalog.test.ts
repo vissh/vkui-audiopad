@@ -121,7 +121,7 @@ it.each([96, 81])('renders a server match of %d with the author, three tracks an
   const view = await mount(createElement(CatalogGallery, { userId: '1', mode: 'card', loadingBlock: 'albums', isPending: false, catalogBlock: block }))
   const card = screen.getByRole('article', { name: 'Плейлист друга' })
   expect(within(card).getByText(`${percentage}%`)).not.toBeNull()
-  expect(within(card).getByText('Synthetic Listener')).not.toBeNull()
+  const author = within(card).getByRole('button', { name: 'Synthetic Listener' })
   expect(card.querySelector('img[src="https://images.invalid/avatar.jpg"]')).not.toBeNull()
   expect(within(card).queryByText('Track 13')).toBeNull()
   fireEvent.click(within(card).getByRole('button', { name: /Track 11/ }))
@@ -133,14 +133,17 @@ it.each([96, 81])('renders a server match of %d with the author, three tracks an
   fireEvent.error(cover)
   expect(card.querySelector('img[src="https://images.invalid/cover.jpg"]')).toBeNull()
   expect(card.querySelector('.vkap_listening_cover_with_image')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`${percentage}%.*Плейлист друга.*Synthetic Listener`) }))
+  fireEvent.click(author)
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'albums', showAllLink: 'https://vk.ru/audios2' }) })
+  fireEvent.click(within(card).getByRole('button', { name: 'Плейлист друга' }))
   await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'playlist', playlist: { id: '50', ownerId: '2' } }) })
   await act(async () => { view.client.clear() })
 })
 
-it('keeps legacy listening preview tracks, author and match metadata when converting a banner', async () => {
-  await session()
+it('keeps legacy listening preview tracks, clickable name, avatar and match metadata when converting a banner', async () => {
+  const browser = await session()
   const { getCatalogBlocks } = await import('@/shared/lib/catalog-block')
+  const { CatalogGallery } = await import('@/widgets/catalog-gallery')
   const { commonTypes } = await import('@vk-audiopad/common')
   const tuple: commonTypes.JSONValue[] = []
   tuple[commonTypes.AudioTupleIndex.ID] = 10
@@ -149,7 +152,13 @@ it('keeps legacy listening preview tracks, author and match metadata when conver
   const raw = { id: '50', ownerId: '2', title: 'Source', list: [tuple], accessHash: 'synthetic-key' }
   const html = '<div class="CatalogBlock--divided"><h2 class="CatalogBlock__title">Слушайте друг друга</h2><div data-id="listen" data-type="music_playlists"><div data-id="2_50_synthetic-key"><div class="BannerItem__content"><a class="BannerItem__link" href="https://vk.ru/music/album/2_50_synthetic-key"></a><img class="Banner__backgroundImage" src="https://images.invalid/cover.jpg"><div class="BannerItem__title">Плейлист друга</div><div class="BannerItem__text"><img src="https://images.invalid/avatar.jpg">Synthetic Listener</div><div class="BannerItem__subtext">96% · совпадение с вашим вкусом</div></div></div></div></div>'
   const [block] = getCatalogBlocks({ payload: [0, [html, { blockIds: ['listen'], playlists: [raw] }]] })
-  expect(block).toMatchObject({ title: 'Слушайте друг друга', albums: [{ title: 'Плейлист друга', tracks: [{ id: '2_10' }], authorName: 'Synthetic Listener', authorAvatarUrl: 'https://images.invalid/avatar.jpg', infoLine: '96% · совпадение с вашим вкусом', accessHash: 'synthetic-key' }] })
+  expect(block).toMatchObject({ title: 'Слушайте друг друга', albums: [{ title: 'Плейлист друга', tracks: [{ id: '2_10' }], authorName: 'Synthetic Listener', authorAvatarUrl: 'https://images.invalid/avatar.jpg', authorIsSubtitle: false, infoLine: '96% · совпадение с вашим вкусом', accessHash: 'synthetic-key' }] })
+  const view = await mount(createElement(CatalogGallery, { userId: '1', mode: 'card', loadingBlock: 'albums', isPending: false, catalogBlock: block }))
+  const card = screen.getByRole('article', { name: 'Плейлист друга' })
+  expect(card.querySelector('img[src="https://images.invalid/avatar.jpg"]')).not.toBeNull()
+  fireEvent.click(within(card).getByRole('button', { name: 'Synthetic Listener' }))
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'search', value: 'Synthetic Listener' }) })
+  await act(async () => { view.client.clear() })
 })
 
 it('loads missing preview tracks through the existing playlist adapter and offers explicit retry', async () => {

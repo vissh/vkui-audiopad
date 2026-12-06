@@ -1,20 +1,39 @@
-.vkap_subtitle {
+.vkap_subtitle,
+.vkap_album_title_button.vkuiLink__host {
   display: inline-block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
   max-width: 100%;
 }
 
-.vkap_album_title_button {
+.vkap_album_title_button.vkuiLink__host {
+  color: inherit;
+}
+
+.vkap_album_cover {
+  position: relative;
+}
+
+.vkap_album_cover_button.vkuiTappable__host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   border: 0;
   padding: 0;
+  border-radius: inherit;
   background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: start;
 }
+
+.vkap_album_cover_button.vkuiTappable__host:focus-visible {
+  outline: 2px solid var(--vkui--color_stroke_accent);
+  outline-offset: -2px;
+}
+
+.vkap_album_cover_static .vkap_album_cover_button:hover {
+  background-color: rgb(0 0 0 / 24%);
+}
+
 .vkap_album_author {
   display: flex;
   align-items: center;
@@ -22,10 +41,24 @@
   min-width: 0;
 }
 
-.vkap_album_author > span:last-child {
+.vkap_album_author_names {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.vkap_album_author_link.vkuiLink__host {
+  color: inherit;
+}
+
+.vkap_album_title_button.vkuiLink__host,
+.vkap_album_author_link.vkuiLink__host {
+  user-select: text;
+}
+
+.vkap_album_title_button.vkuiLink__host:hover,
+.vkap_album_author_link.vkuiLink__host:hover {
+  text-decoration: underline;
 }
 
 .vkap_album_author > .vkuiAvatar {

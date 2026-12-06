@@ -36,12 +36,12 @@ export const openSearchPage = (value: string) => {
   setActiveTab({ tab: commonTypes.ContentTab.SEARCH, value })
 }
 
-export const openArtistPage = (artist: commonTypes.TrackArtist) => {
+export const openArtistPage = (artist: commonTypes.TrackArtist, keepHistory = false) => {
   setActiveTab({
     tab: commonTypes.ContentTab.ARTIST,
     id: artist.id,
     name: artist.name,
-    history: [{ tab: commonTypes.ContentTab.GENERAL }]
+    history: keepHistory ? newHistory(activeTabAtom.get()) : [{ tab: commonTypes.ContentTab.GENERAL }]
   })
 }
 

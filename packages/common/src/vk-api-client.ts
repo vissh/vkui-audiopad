@@ -80,6 +80,29 @@ export const getStreamMixSettings = async (userId: string, signal?: AbortSignal)
   return parseSettings(await request(`https://api.vk.ru/method/audio.getStreamMixSettings?v=${QUERY_API_VERSION}&client_id=${VK_APP_ID}`, 'POST', { mix_id: 'common' }, signal, userId))
 }
 
+export const getAudioSearchSuggestions = async (userId: string, query: string, signal?: AbortSignal): Promise<string[]> => {
+  // The music suggester requires need_blocks=1 and the newer catalog response.
+  const { response } = await request(`https://api.vk.ru/method/catalog.getAudioSearch?v=5.291&client_id=${VK_APP_ID}`, 'POST', {
+    query, show_suggests: '1', need_blocks: '1', screen_ref: 'search_music_service'
+  }, signal, userId)
+  if (!isJSONObjectValue(response)) throw new VKApiError('format')
+  if (response.suggestions === undefined) return []
+  if (!Array.isArray(response.suggestions)) throw new VKApiError('format')
+
+  const titles: string[] = []
+  const seen = new Set<string>()
+  for (const row of response.suggestions) {
+    if (!isJSONObjectValue(row) || typeof row.title !== 'string') continue
+    const title = row.title.trim()
+    const key = title.toLowerCase()
+    if (key.length === 0 || seen.has(key)) continue
+    titles.push(title)
+    seen.add(key)
+    if (titles.length === 7) break
+  }
+  return titles
+}
+
 // vk.ru artist pages moved to the token-based catalog API: the page HTML
 // no longer embeds a sectionId, so we resolve it via catalog.getAudioArtist
 // and feed the old al_audio.php?act=load_catalog_section endpoint with it.

@@ -23,9 +23,9 @@ export const RequestPermissionModalPage = ({ modalProps }: CustomModalProps<Open
             <Button
               size='m'
               onClick={() => {
-                chrome.permissions.request({ origins: ['*://*.vk.ru/*'] }, () => {
-                  location.reload()
-                })
+                void chrome.permissions.request({ origins: ['*://*.vk.ru/*'] }).then(allowed => {
+                  if (allowed) location.reload()
+                }).catch(() => {})
               }}
             >
               Открыть окно предоставления доступа

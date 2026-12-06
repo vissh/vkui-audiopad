@@ -35,20 +35,25 @@
   background: var(--vkui--color_background_secondary);
 }
 
-.vkap_playlist_tile_cover > div {
+.vkap_playlist_tile_cover > div:first-child {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
 
-.vkap_playlist_tile_title {
-  display: block;
+.vkap_playlist_tile_title,
+.vkap_playlist_tile_title.vkuiLink__host {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
   line-height: 20px;
   min-height: 20px;
   font-weight: 500;
+}
+
+.vkap_playlist_tile_title,
+.vkap_playlist_tile_item > .vkap_playlist_tile_title.vkuiLink__host {
+  display: block;
 }
 
 .vkap_playlist_tile_count {
@@ -66,20 +71,15 @@
   min-width: 0;
 }
 
-.vkap_playlist_tile_item > .vkap_playlist_tile {
-  display: block;
-  width: 100%;
-}
-
-.vkap_playlist_tile_item {
+.vkap_playlist_tile_cover_actions {
   position: relative;
+  border-radius: 10px;
 }
 
 .vkap_playlist_tile_play {
   position: absolute;
-  inset: 0 0 auto;
-  height: 160px;
-  border-radius: 10px;
+  inset: 0;
+  border-radius: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,13 +89,27 @@
 }
 
 .vkap_playlist_tile_play button {
-  pointer-events: auto;
   color: #fff;
 }
 
-.vkap_playlist_tile_item:hover .vkap_playlist_tile_play,
-.vkap_playlist_tile_item:focus-within .vkap_playlist_tile_play {
+.vkap_playlist_tile_cover_actions:hover .vkap_playlist_tile_play,
+.vkap_album_cover_button:focus-visible + .vkap_playlist_tile_play,
+.vkap_playlist_tile_play:focus-within {
   opacity: 1;
+}
+
+.vkap_playlist_tile_cover_actions:hover .vkap_playlist_tile_play button {
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .vkap_playlist_tile_play {
+    opacity: 1;
+  }
+
+  .vkap_playlist_tile_play button {
+    pointer-events: auto;
+  }
 }
 
 .vkap_playlist_edit {

@@ -70,7 +70,6 @@ const album = (value: Data, profiles: Data[], groups: Data[], audios: Map<string
   const playlistId = id(value.id)
   if (!/^-?[1-9]\d*$/.test(ownerId) || !/^-?[1-9]\d*$/.test(playlistId) || text(value.title).length === 0) return null
   const covers = catalogImages.playlistCovers(value)
-  const artists = records(value.main_artists).map(artist => text(artist.name)).filter(Boolean).join(', ')
   const credits = playlistCredits.getCredits(value, profiles, groups)
   const tracks = list(value.audios_ids).map(audioId => audios.get(id(audioId))).filter((value): value is commonTypes.TrackItem => value != null)
   return {
@@ -89,9 +88,12 @@ const album = (value: Data, profiles: Data[], groups: Data[], audios: Map<string
     canFollow: object(value.permissions) && value.permissions.follow === true,
     coverUrl: covers[0] ?? '',
     gridCoverUrls: covers,
-    authorLine: artists || text(value.subtitle),
+    authorLine: credits.artists == null ? text(value.subtitle) : credits.name,
     authorName: credits.name,
     authorAvatarUrl: credits.avatarUrl,
+    authorArtists: credits.artists,
+    authorOwnerId: credits.ownerId,
+    authorIsSubtitle: credits.isSubtitle,
     trackCount: typeof value.count === 'number' ? value.count : undefined,
     playCount: typeof value.plays === 'number' ? value.plays : undefined,
     infoLine: /^\s*(100|[1-9]?\d)\s*%/.test(text(value.description)) ? text(value.description) : ''

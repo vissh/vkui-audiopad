@@ -62,6 +62,27 @@ it('rejects off-site and executable category destinations', async () => {
   expect(catalogDestination('/music/catalog/opaque-token')).toBe('https://vk.ru/music/catalog/opaque-token')
 })
 
+it('keeps legacy search album artist links and only accepts VK author paths', async () => {
+  const { toAlbum } = await import('@/shared/lib/cast-to-types')
+  const fromMarkup = toAlbum({
+    list: [],
+    authorName: 'Synthetic Artist',
+    authorLine: '<a href="https://vk.ru/artist/synthetic-artist" onclick="noop()">Synthetic Artist</a>'
+  })
+  expect(fromMarkup).toMatchObject({
+    authorName: 'Synthetic Artist',
+    authorLine: 'Synthetic Artist',
+    authorArtists: [{ id: 'synthetic-artist', name: 'Synthetic Artist' }]
+  })
+  expect(toAlbum({ list: [], authorName: 'Synthetic Community', authorHref: '/public123' }).authorOwnerId).toBe('-123')
+  expect(toAlbum({ list: [], authorName: 'Other', authorHref: 'https://example.invalid/artist/other' }).authorArtists).toBeUndefined()
+  expect(toAlbum({
+    list: [],
+    authorName: 'First, Second',
+    authorLine: '<a href="/artist/first">First</a>, Second'
+  }).authorArtists).toEqual([{ id: 'first', name: 'First' }, { id: '', name: 'Second' }])
+})
+
 const setup = async () => {
   const browser = createChrome({ userId: '1', webToken: { userId: '1', accessToken: 'synthetic', expires: Number.MAX_SAFE_INTEGER, error: null } })
   const { startSessionService } = await import('../../packages/service-worker/src/session')
@@ -145,12 +166,13 @@ it('renders owned playlists as cover tiles, keeps grid artwork and opens the sel
   const { ConfigProvider, AdaptivityProvider, Platform } = await import('@vkontakte/vkui')
   const client = new QueryClient()
   render(createElement(QueryClientProvider, { client, children: createElement(ConfigProvider, { platform: Platform.ANDROID, children: createElement(AdaptivityProvider, { children: createElement(MyPlaylists, { userId: '1', active: true }) }) }) }))
-  const first = (await screen.findByText('Для работы')).closest('button')
-  const second = screen.getByText('В дороге').closest('button')
-  expect(first?.querySelector('img')?.getAttribute('src')).toBe('https://images.invalid/cover.jpg')
-  expect(second?.querySelectorAll('[style*="background-image"]')).toHaveLength(2)
-  if (second == null) throw new Error('Expected playlist button')
-  fireEvent.click(second)
+  const firstCover = await screen.findByRole('button', { name: 'Открыть «Для работы»' })
+  const secondCover = screen.getByRole('button', { name: 'Открыть «В дороге»' })
+  expect(firstCover.closest('.vkap_playlist_tile_cover')?.querySelector('img')?.getAttribute('src')).toBe('https://images.invalid/cover.jpg')
+  expect(secondCover.closest('.vkap_playlist_tile_cover')?.querySelectorAll('[style*="background-image"]')).toHaveLength(2)
+  fireEvent.click(firstCover)
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'playlist', playlist: { ownerId: '1', id: '10' } }) })
+  fireEvent.click(screen.getByRole('button', { name: 'В дороге' }))
   await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'playlist', playlist: { ownerId: '1', id: '11' } }) })
   await act(async () => { client.clear() })
 })
@@ -305,6 +327,53 @@ it('resolves a curator through its dedicated catalog method and retains communit
   expect(new URLSearchParams(String(network.mock.calls[0][1]?.body)).get('curator_id')).toBe('synthetic')
   await expect(vkApiClient.getCuratorCatalog('../unsafe')).rejects.toThrow('format')
   expect(network).toHaveBeenCalledOnce()
+})
+
+it.each(['/audios2', '/audios2?section=all'])('loads the owner library for %s', async link => {
+  await setup()
+  const network = vi.fn(async (url: string, init?: RequestInit) => {
+    const params = new URLSearchParams(String(init?.body))
+    if (url.includes('/method/catalog.getAudio?')) {
+      const sections = params.get('url') === 'https://vk.ru/audios2'
+        ? [{ id: 'owner-music' }]
+        : [{ id: 'account-home' }, { id: 'account-all' }]
+      return Response.json({ response: { catalog: { sections } } })
+    }
+    if (params.get('section_id') !== 'owner-music') {
+      return Response.json({
+        response: {
+          section: { id: 'account-home', blocks: [{ id: 'recommendations', data_type: 'music_playlists', layout: { name: 'recomms_slider' }, playlists_ids: ['1_10'] }] },
+          playlists: [{ id: 10, owner_id: 1, title: 'Signed-in account recommendation' }]
+        }
+      })
+    }
+    return Response.json({
+      response: {
+        section: {
+          id: 'owner-music',
+          next_from: 'owner-next',
+          blocks: [
+            { id: 'owner-playlists', data_type: 'music_playlists', playlists_ids: ['2_10'] },
+            { id: 'owner-tracks', data_type: 'music_audios', audios_ids: ['-3_20'] }
+          ]
+        },
+        playlists: [{ id: 10, owner_id: 2, title: 'Owner collection' }],
+        audios: [{ id: 20, owner_id: -3, title: 'Track in owner library', artist: 'Artist', duration: 60 }]
+      }
+    })
+  })
+  vi.stubGlobal('fetch', network)
+  const { fetchAlbums } = await import('../../packages/front/src/pages/albums/api/fetchers')
+  expect(await fetchAlbums(link)).toMatchObject({
+    tokenCatalog: true,
+    sectionId: 'owner-music',
+    nextFrom: 'owner-next',
+    blocks: [
+      { dataType: 'albums', albums: [{ title: 'Owner collection' }] },
+      { dataType: 'tracks', playlist: { tracks: [{ title: 'Track in owner library' }] } }
+    ]
+  })
+  expect(network).toHaveBeenCalledTimes(2)
 })
 
 it('renders the authoritative catalog without waiting for legacy data or flashing legacy groups', async () => {

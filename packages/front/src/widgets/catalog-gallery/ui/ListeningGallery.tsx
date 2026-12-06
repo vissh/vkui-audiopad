@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { commonUtils, type commonTypes } from '@vk-audiopad/common'
 import { Icon16User } from '@vkontakte/icons'
-import { Avatar, Button, Card, Div, Footnote, Group, Header, Link, SimpleCell, Tappable } from '@vkontakte/vkui'
+import { Button, Card, Div, Footnote, Group, Header, Link, SimpleCell } from '@vkontakte/vkui'
 import { memo, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { FollowIcon } from '@/features/follow-album'
 import { playOrPause } from '@/features/play-or-pause'
 import { PlayPlaylistButton } from '@/features/play-or-pause-album'
 import { useTrackPlayback } from '@/entities/active-track'
+import { AlbumAuthor, AlbumCoverButton, AlbumTitle } from '@/entities/album'
 import { getTrackState, TrackImage } from '@/entities/track'
 import { fetchPlaylist } from '@/shared/api'
 import { openAlbumsPage, openPlaylistPage } from '@/shared/model'
@@ -57,18 +58,20 @@ const ListeningCard = ({ userId, album }: { userId: string, album: Album }) => {
   const match = [album.infoLine, album.authorLine].map(value => matchPercentage.exec(value)).find(value => value != null)
   const authorName = matchPercentage.test(album.authorName) ? '' : album.authorName
   const hasCover = album.coverUrl.length > 0 && failedCover !== album.coverUrl
+  const openAlbum = () => { openPlaylistPage(userId, playlist) }
 
   return (
     <Card getRootRef={ref} Component='article' mode='outline-tint' className='vkap_listening_card' aria-label={album.title}>
-      <Tappable Component='button' type='button' className={`vkap_listening_cover${hasCover ? ' vkap_listening_cover_with_image' : ''}`} onClick={() => { openPlaylistPage(userId, playlist) }}>
+      <div className={`vkap_listening_cover vkap_album_cover_static${hasCover ? ' vkap_listening_cover_with_image' : ''}`}>
         {hasCover && <img src={album.coverUrl} alt='' loading='lazy' onError={() => { setFailedCover(album.coverUrl) }} />}
+        <AlbumCoverButton title={album.title} onClick={openAlbum} />
+        <div className='vkap_listening_actions'><FollowIcon album={album} /><PlayPlaylistButton userId={userId} album={album} /></div>
         {match != null && <span className='vkap_listening_match'><strong>{match[1]}%</strong> · совпадение с вашим вкусом</span>}
         <span className='vkap_listening_details'>
-          <span className='vkap_listening_title'>{album.title}</span>
-          {authorName.length > 0 && <span className='vkap_listening_author'><Avatar size={20} src={album.authorAvatarUrl} alt='' fallbackIcon={<Icon16User />} /><span>{authorName}</span></span>}
+          <AlbumTitle className='vkap_listening_title' onClick={openAlbum}>{album.title}</AlbumTitle>
+          {authorName.length > 0 && <span className='vkap_listening_author'><AlbumAuthor name={authorName} avatarUrl={album.authorAvatarUrl} artists={album.authorArtists} ownerId={album.authorOwnerId} subtitleOnly={album.authorIsSubtitle} avatarSize={20} fallbackIcon={<Icon16User />} /></span>}
         </span>
-      </Tappable>
-      <div className='vkap_listening_actions'><FollowIcon album={album} /><PlayPlaylistButton userId={userId} album={album} /></div>
+      </div>
       <div className='vkap_listening_tracks'>
         {tracks.map(track => <ListeningTrack key={track.id} track={track} playlist={playlist} />)}
         {tracks.length === 0 && query.isPending && <div className='vkap_listening_skeleton' aria-label='Загрузка треков'>{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} height={48} />)}</div>}
