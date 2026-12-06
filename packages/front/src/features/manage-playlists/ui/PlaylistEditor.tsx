@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { vkPlaylistCover, vkPlaylists, type commonTypes } from '@vk-audiopad/common'
-import { Icon20ChevronUp, Icon24ChevronDown, Icon20DeleteOutline } from '@vkontakte/icons'
+import { Icon20DeleteOutline, Icon24ChevronDown, Icon24ChevronUp } from '@vkontakte/icons'
 import { Button, ButtonGroup, Checkbox, Div, File, Footnote, FormItem, Header, IconButton, Input, List, Search, SimpleCell, Spinner, Textarea } from '@vkontakte/vkui'
 import { useEffect, useRef, useState } from 'react'
 import { MediaCover } from '@/shared/ui/media-cover'
@@ -139,7 +139,7 @@ export const PlaylistEditor = ({ request, pending, locked = false, onSave, onCan
             subtitle={track?.artist}
             after={
               <ButtonGroup gap='s'>
-                <IconButton aria-label={`Выше: ${track?.title ?? index + 1}`} disabled={controlsDisabled || index === 0} onClick={() => { move(index, -1) }}><Icon20ChevronUp /></IconButton>
+                <IconButton aria-label={`Выше: ${track?.title ?? index + 1}`} disabled={controlsDisabled || index === 0} onClick={() => { move(index, -1) }}><Icon24ChevronUp /></IconButton>
                 <IconButton aria-label={`Ниже: ${track?.title ?? index + 1}`} disabled={controlsDisabled || index === value.ids.length - 1} onClick={() => { move(index, 1) }}><Icon24ChevronDown /></IconButton>
                 <IconButton aria-label={`Убрать: ${track?.title ?? index + 1}`} disabled={controlsDisabled} onClick={() => { remove(id) }}><Icon20DeleteOutline /></IconButton>
               </ButtonGroup>

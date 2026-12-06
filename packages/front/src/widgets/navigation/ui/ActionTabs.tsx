@@ -1,6 +1,6 @@
-import { Icon16Cancel, Icon24GearOutline, Icon24LikeOutline, Icon28LikeFillRed } from '@vkontakte/icons'
-import { Badge, Footnote, IconButton, Popover, Tabs, TabsItem, Text } from '@vkontakte/vkui'
-import { type FC, useEffect, useRef } from 'react'
+import { Icon16Cancel, Icon24GearOutline, Icon24Like, Icon24LikeOutline } from '@vkontakte/icons'
+import { Badge, Flex, Footnote, IconButton, Popover, Text } from '@vkontakte/vkui'
+import { type FC } from 'react'
 import { setLikeModal, setSettingsModal } from '@/entities/modal'
 import { updateLikeState, updateSettingsState, useLikeNewVersion, useSettingsNewVersion } from '../model/atom'
 import { useEqualizerHint } from '../model/equalizer-hint'
@@ -9,31 +9,21 @@ import './ActionTabs.css'
 export const ActionTabs: FC = () => {
   const likeNewVersion = useLikeNewVersion()
   const settingsNewVersion = useSettingsNewVersion()
-  const settingsStatusRef = useRef<HTMLInputElement>(null)
   const { hint, shown, close } = useEqualizerHint()
 
-  useEffect(() => {
-    if (settingsStatusRef?.current?.parentElement != null) {
-      settingsStatusRef.current.parentElement.style.marginLeft = '0px'
-    }
-  }, [])
-
   return (
-    <Tabs mode='accent' layoutFillMode='shrinked' role='group' aria-label='Настройки и поддержка'>
-      <TabsItem
-        role='button'
-        tabIndex={0}
-        aria-selected={undefined}
-        aria-label='Поддержать проект'
+    <Flex align='center' noWrap className='vkap_navigation_actions' role='group' aria-label='Настройки и поддержка'>
+      <IconButton
+        label='Поддержать проект'
         aria-haspopup='dialog'
-        style={{ padding: '0px 0px' }}
-        hovered={false}
-        before={likeNewVersion ? <Icon28LikeFillRed /> : <Icon24LikeOutline />}
+        aria-description={likeNewVersion ? 'Есть обновления' : undefined}
         onClick={() => {
           setLikeModal()
           updateLikeState()
         }}
-      />
+      >
+        {likeNewVersion ? <Icon24Like className='vkap_navigation_support_new' /> : <Icon24LikeOutline />}
+      </IconButton>
       <Popover
         role='region'
         aria-label='Подсказка настроек'
@@ -54,23 +44,20 @@ export const ActionTabs: FC = () => {
           </div>
         }
       >
-        <TabsItem
-          role='button'
-          tabIndex={0}
-          aria-selected={undefined}
-          aria-label='Настройки'
+        <IconButton
+          label='Настройки'
           aria-haspopup='dialog'
-          style={{ padding: '0px 0px' }}
-          hovered={false}
-          before={<Icon24GearOutline />}
-          status={settingsNewVersion ? <Badge getRootRef={settingsStatusRef} style={{ marginLeft: '-8px', marginTop: '-14px' }} /> : undefined}
+          aria-description={settingsNewVersion ? 'Есть обновления' : undefined}
           onClick={() => {
             close()
             setSettingsModal()
             updateSettingsState()
           }}
-        />
+        >
+          <Icon24GearOutline />
+          {settingsNewVersion && <Badge className='vkap_navigation_settings_badge' aria-hidden='true' />}
+        </IconButton>
       </Popover>
-    </Tabs>
+    </Flex>
   )
 }

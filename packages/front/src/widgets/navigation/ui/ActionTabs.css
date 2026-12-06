@@ -1,3 +1,17 @@
+.vkap_navigation_actions {
+  color: var(--vkui--color_icon_medium);
+}
+
+.vkap_navigation_support_new {
+  color: var(--vkui--color_accent_red);
+}
+
+.vkap_navigation_settings_badge {
+  position: absolute;
+  inset-block-start: calc(50% - 12px);
+  inset-inline-end: calc(50% - 13px);
+}
+
 .vkap_settings_hint {
   position: relative;
   box-sizing: border-box;
