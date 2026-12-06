@@ -2,6 +2,12 @@
 
 This guide covers offline verification and live extension checks. See [the workflow](agent-workflow.md) for choosing checks and [fixtures](fixtures.md) for reusable test data.
 
+## Saved playlist recovery (December 6, 2026)
+
+The reported Firefox 3.4.2 stack resolves to the signed release's legacy playlist response parser. Read-only requests in an authenticated VK profile confirmed the unavailable marker and matching track counts for available copies and originals. The original identity and key also resolved the full ID list for a 278-track playlist. The customer's exact response and authenticated playback through the updated extension remain unverified.
+
+[Server playlist regressions](../../tests/front/server-playlists.test.ts) cover opening, rendering the next page, selecting and pausing the original-backed playlist, cancellation, and safe errors. [Query tests](../../tests/front/query-identity.test.ts) cover the retained format retry.
+
 ## Automated tests without VK
 
 npm test uses one Vitest runner configured in vitest.config.mts. Default environment: Node. React and DOM/Firefox-bridge tests use @vitest-environment jsdom and React Testing Library. Pure common tests remain beside source; integration tests live in tests/, tooling tests in scripts/*.test.ts. typecheck:tests and lint:tooling are included in check.

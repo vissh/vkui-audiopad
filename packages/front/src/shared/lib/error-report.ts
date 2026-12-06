@@ -15,6 +15,7 @@ export const createErrorReport = (error: unknown) => {
 export const errorHint = (error: unknown): string => {
   const details = errorDiagnostics.describeError(error)
   if ('kind' in details) {
+    if (details.kind === 'unavailable' && details.operation === 'load_section' && details.stage === 'response') return 'VK не открыл плейлист. Проверьте, доступен ли он на vk.ru'
     if (details.kind === 'rate-limit') return 'VK ограничил частоту запросов. Подождите немного и повторите попытку'
     if (details.kind === 'unauthorized') return 'Проверьте вход на vk.ru и заново откройте расширение'
     if (details.kind === 'network' || details.kind === 'timeout') return 'Проверьте соединение и повторите попытку'

@@ -20,7 +20,8 @@ export const isPlaylist = (value: unknown): value is Playlist => isObject(value)
   ['isRadio', 'isVkMix', 'hasMore', 'isFollowed'].every(key => typeof value[key] === 'boolean') &&
   optionalStrings(value, ['mixId', 'mixOptions', 'mixEntityId', 'catalogLink', 'catalogLayout']) &&
   (value.canFollow === undefined || typeof value.canFollow === 'boolean') &&
-  (value.followedPlaylist === undefined || (isObject(value.followedPlaylist) && strings(value.followedPlaylist, ['id', 'ownerId'])))
+  (value.followedPlaylist === undefined || (isObject(value.followedPlaylist) && strings(value.followedPlaylist, ['id', 'ownerId']))) &&
+  (value.originalPlaylist === undefined || (isObject(value.originalPlaylist) && strings(value.originalPlaylist, ['id', 'ownerId', 'accessHash'])))
 
 const equalizer = (value: unknown): boolean => isObject(value) && typeof value.enabled === 'boolean' &&
   Array.isArray(value.gains) && [5, 10].includes(value.gains.length) &&

@@ -10,7 +10,7 @@ const operations = new Set([
   'catalog.getAudio', 'catalog.getAudioArtist', 'catalog.getAudioCurator', 'catalog.getSection'
 ])
 const kinds = new Set<VKApiFailureKind>(['unauthorized', 'rate-limit', 'http', 'network', 'format', 'timeout', 'unavailable', 'vk', 'session-changed'])
-const stages = new Set(['request', 'reconnect', 'retry', 'token', 'refresh', 'profile', 'storage', 'transport'])
+const stages = new Set(['request', 'reconnect', 'retry', 'token', 'refresh', 'profile', 'storage', 'transport', 'response'])
 const contentTypes = new Set(['json', 'html', 'text', 'other', 'missing'])
 
 export interface VKApiErrorDetails {
@@ -21,6 +21,7 @@ export interface VKApiErrorDetails {
   attempt?: number
   contentType?: string
   redirected?: boolean
+  playlistSource?: 'copy' | 'original'
 }
 
 // This allowlist is also used when receiving errors from another context.
@@ -31,7 +32,8 @@ const safeDetails = (details: VKApiErrorDetails): VKApiErrorDetails => ({
   ...(typeof details.stage === 'string' && stages.has(details.stage) ? { stage: details.stage } : {}),
   ...(details.attempt === 1 || details.attempt === 2 ? { attempt: details.attempt } : {}),
   ...(typeof details.contentType === 'string' && contentTypes.has(details.contentType) ? { contentType: details.contentType } : {}),
-  ...(typeof details.redirected === 'boolean' ? { redirected: details.redirected } : {})
+  ...(typeof details.redirected === 'boolean' ? { redirected: details.redirected } : {}),
+  ...(details.operation === 'load_section' && (details.playlistSource === 'copy' || details.playlistSource === 'original') ? { playlistSource: details.playlistSource } : {})
 })
 
 export class VKApiError extends Error {
@@ -43,6 +45,7 @@ export class VKApiError extends Error {
   readonly attempt?: number
   readonly contentType?: string
   readonly redirected?: boolean
+  readonly playlistSource?: VKApiErrorDetails['playlistSource']
 
   constructor (kind: VKApiFailureKind, details: VKApiErrorDetails = {}) {
     super(`VK request failed (${kind})`)

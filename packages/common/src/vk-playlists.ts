@@ -20,20 +20,25 @@ export interface MusicPlaylist {
   editable?: boolean
   isAlbum?: boolean
   noDiscover?: boolean
-  original?: { ownerId: string, id: string }
+  original?: { ownerId: string, id: string, accessKey?: string }
 }
 
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value != null && !Array.isArray(value)
 const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+const playlistOwner = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value !== 0
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const invalid = (): never => { throw new VKApiError('format') }
 const owner = (value: string): void => { if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) invalid() }
 const endpoint = (method: string) => `https://api.vk.ru/method/audio.${method}?v=${QUERY_API_VERSION}&client_id=${VK_APP_ID}`
 
 const parsePlaylist = (value: unknown): MusicPlaylist => {
-  if (!object(value) || !positive(value.id) || typeof value.owner_id !== 'number' || !Number.isSafeInteger(value.owner_id) || value.owner_id === 0 || typeof value.title !== 'string' || !count(value.count)) return invalid()
+  if (!object(value) || !positive(value.id) || !playlistOwner(value.owner_id) || typeof value.title !== 'string' || !count(value.count)) return invalid()
   if (value.access_key != null && typeof value.access_key !== 'string') return invalid()
   if (value.description != null && typeof value.description !== 'string') return invalid()
+  const original = value.original
+  const originalPlaylist = object(original) && playlistOwner(original.owner_id) && positive(original.playlist_id)
+    ? { ownerId: String(original.owner_id), id: String(original.playlist_id), accessKey: typeof original.access_key === 'string' ? original.access_key : undefined }
+    : undefined
   return {
     id: String(value.id),
     ownerId: String(value.owner_id),
@@ -46,7 +51,7 @@ const parsePlaylist = (value: unknown): MusicPlaylist => {
     editable: value.original == null && value.type !== 1 && value.type !== 'album' && (!object(value.permissions) || value.permissions.edit !== false),
     isAlbum: value.type === 1 || value.type === 'album',
     noDiscover: value.no_discover === true || value.no_discover === 1,
-    ...(object(value.original) && typeof value.original.owner_id === 'number' && typeof value.original.playlist_id === 'number' ? { original: { ownerId: String(value.original.owner_id), id: String(value.original.playlist_id) } } : {})
+    ...(originalPlaylist == null ? {} : { original: originalPlaylist })
   }
 }
 
@@ -175,7 +180,8 @@ export const toPlaybackPlaylist = (value: MusicPlaylist): Playlist => ({
   nextOffset: '',
   hasMore: false,
   followHash: '',
-  isFollowed: value.original != null || value.isAlbum === true
+  isFollowed: value.original != null || value.isAlbum === true,
+  ...(value.original == null ? {} : { originalPlaylist: { ownerId: value.original.ownerId, id: value.original.id, accessHash: value.original.accessKey ?? '' } })
 })
 
 export const getTracksByIds = async (userId: string, audioIds: readonly string[], signal?: AbortSignal): Promise<TrackItem[]> => {

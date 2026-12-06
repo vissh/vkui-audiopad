@@ -8,6 +8,8 @@ Catalog errors, session-verification failures and the provider-independent rende
 
 VKApiError adds allowlisted operation, stage, attempt, HTTP status, numeric VK code, Content-Type category and redirect flag where available. A token-acquisition error retains its own operation/stage when propagated through a method request. The session reply reconstructs these fields through the same allowlist; arbitrary reply properties are discarded.
 
+For playlist reads, operation=load_section and stage=response identify a rejected playlist payload. The kind is unavailable when VK returns its explicit false marker and format for an invalid payload. When the request addresses a known saved copy or its original, playlistSource identifies the failing lookup as copy or original. The playlist page stops automatic retries on the explicit unavailable result and retains its two retries for format failures.
+
 The report never copies request parameters, request/redirect URLs, headers, cookies, upstream messages/bodies, arbitrary Error.message, cause or nested objects. Unknown errors retain a standard error name and up to eight extension asset stack locations. Known errors use a fixed message plus structured fields. The catalog error console uses the same safe report. This does not sanitize all third-party/browser console output.
 
 No diagnostic storage, background request or telemetry is introduced. Reports describe the current error; they are not a cross-context history or full playback diagnostic export. Add new operations to the allowlist when adding request adapters; unknown URLs produce operation=unknown.
@@ -29,7 +31,7 @@ An HTML Content-Type is evidence of a webpage response, not proof of a login pag
 
 ## Investigating feedback
 
-1. Identify the manifest version and frontend asset. A stack alone cannot reliably identify a release.
+1. Identify the manifest version and frontend asset. Resolve unknown-error stack locations against that exact asset from the distributed package.
 2. Check operation, stage and attempt. Distinguish method failure, token acquisition, profile verification, reconnect, storage and session transport.
 3. Check kind/status/code and Content-Type category. Do not request cookies, tokens or full network response exports from users.
 4. Ask which action failed and whether music works on vk.ru in the same browser profile when the report is inconclusive.

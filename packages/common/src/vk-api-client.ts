@@ -8,7 +8,7 @@ import { getSessionToken, requestSession } from './session-client'
 import { type SessionIdentity } from './types'
 import { parseSettings, type MixSettings } from './vk-mix'
 
-export { VKApiError } from './vk-api-error'
+export { VKApiError, withVKApiErrorDetails, type VKApiErrorDetails } from './vk-api-error'
 
 export const VK_APP_ID = '6287487'
 export const QUERY_API_VERSION = '5.246'

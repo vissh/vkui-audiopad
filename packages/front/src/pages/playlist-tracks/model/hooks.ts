@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type commonTypes } from '@vk-audiopad/common'
+import { vkApiClient, type commonTypes } from '@vk-audiopad/common'
 import { fetchMorePlaylistTracks, fetchPlaylist, type FetchPlaylistResult } from '@/shared/api'
 import { canAppendPlaylist, mergePlaylistPage } from '@/shared/lib/pagination'
 
@@ -12,7 +12,9 @@ export const useBlockPlaylistData = (userId: string, playlist: commonTypes.Playl
     queryFn: async ({ signal }) => playlist.tracks.length > 0 && (playlist.blockId === playlist.id || playlist.isRadio || playlist.isVkMix) ? { playlist } : await fetchPlaylist({ fromId, playlist }, signal),
     refetchOnWindowFocus: false,
     enabled: userId.length > 0,
-    retry: 2
+    retry: (failureCount, error) => failureCount < 2 && !(
+      error instanceof vkApiClient.VKApiError && error.operation === 'load_section' && error.stage === 'response' && error.kind === 'unavailable'
+    )
   })
 }
 

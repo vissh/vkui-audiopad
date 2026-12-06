@@ -128,7 +128,9 @@ export const usePlaylistPlayback = (playlist: commonTypes.Playlist | null): Play
   subscribePlaylistPlayback,
   () => {
     const current = currentPlaylistAtom.get()
-    if (playlist == null || current == null || !samePlaylist(current, playlist)) return null
+    if (playlist == null || current == null) return null
+    const copy = current.followedPlaylist
+    if (!samePlaylist(current, playlist) && !(copy?.ownerId === playlist.ownerId && copy.id === playlist.id)) return null
     return requestedPlayback() ? 'played' : 'paused'
   }
 )

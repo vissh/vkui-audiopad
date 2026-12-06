@@ -9,6 +9,6 @@ export const describeError = (error: unknown) => {
     ? [...candidate.stack.matchAll(/(?:chrome-extension|moz-extension):\/\/[\w-]+\/(assets\/[\w-]+\.js|(?:service-worker|offscreen)\.js):([0-9]+):([0-9]+)/g)].slice(0, 8).map(match => `${match[1]}:${match[2]}:${match[3]}`).join('\n')
     : ''
   if (known == null) return { name, message: 'Unexpected application error', ...(stack.length > 0 ? { stack } : {}) }
-  const { kind, status, code, operation, stage, attempt, contentType, redirected } = known
-  return { name: known.name, message: known.message, kind, status, code, operation, stage, attempt, contentType, redirected, ...(stack.length > 0 ? { stack } : {}) }
+  const { kind, status, code, operation, stage, attempt, contentType, redirected, playlistSource } = known
+  return { name: known.name, message: known.message, kind, status, code, operation, stage, attempt, contentType, redirected, ...(playlistSource == null ? {} : { playlistSource }), ...(stack.length > 0 ? { stack } : {}) }
 }
