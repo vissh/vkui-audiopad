@@ -1,4 +1,4 @@
-import { Icon28RadiowavesLeftAndRightOutline } from '@vkontakte/icons'
+import { Icon24Broadcast, Icon24BroadcastOutline } from '@vkontakte/icons'
 import { type FC } from 'react'
 import { useAtom } from '@/shared/lib/atom'
 import { TooltipIconButton } from '@/shared/ui/tooltip-icon-button'
@@ -13,12 +13,11 @@ export const CastToStatusButton: FC = () => {
 
   return (
     <TooltipIconButton
-      accent={castToStatus}
       className='vkap_broadcast_button'
       pressed={castToStatus}
       padding
       text='Транслировать музыку в статус'
-      icon={Icon28RadiowavesLeftAndRightOutline}
+      icon={castToStatus ? Icon24Broadcast : Icon24BroadcastOutline}
       onClick={toggle}
     />
   )

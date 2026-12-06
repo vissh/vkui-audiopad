@@ -1,5 +1,5 @@
 import { type commonTypes } from '@vk-audiopad/common'
-import { Icon20ChevronUp, Icon24ChevronDown } from '@vkontakte/icons'
+import { Icon24ChevronDown, Icon24ChevronUp } from '@vkontakte/icons'
 import { IconButton } from '@vkontakte/vkui'
 import { type FC } from 'react'
 import { getTrackState } from '@/widgets/track-list'
@@ -32,7 +32,7 @@ export const EditableTrack: FC<EditableTrackProps> = ({ track, trackIndex, track
       onDragFinish={onDragFinish}
       actions={
         <>
-          <IconButton aria-label={`Выше: ${track.title}`} aria-disabled={trackIndex === 0} onClick={() => { if (trackIndex > 0) onDragFinish({ from: trackIndex, to: trackIndex - 1 }) }}><Icon20ChevronUp /></IconButton>
+          <IconButton aria-label={`Выше: ${track.title}`} aria-disabled={trackIndex === 0} onClick={() => { if (trackIndex > 0) onDragFinish({ from: trackIndex, to: trackIndex - 1 }) }}><Icon24ChevronUp /></IconButton>
           <IconButton aria-label={`Ниже: ${track.title}`} aria-disabled={trackIndex === trackCount - 1} onClick={() => { if (trackIndex < trackCount - 1) onDragFinish({ from: trackIndex, to: trackIndex + 1 }) }}><Icon24ChevronDown /></IconButton>
         </>
       }

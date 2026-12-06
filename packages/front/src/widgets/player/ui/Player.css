@@ -64,8 +64,8 @@
   color: var(--vkui--color_icon_secondary);
 }
 
-.vkap_player .vkap_broadcast_button .vkap_icon_action_glyph {
-  transform: scale(1.17);
+.vkap_player .vkap_broadcast_button[aria-pressed='true'] {
+  color: var(--vkui--color_icon_accent);
 }
 
 .vkap_player_transport button > .vkuiIcon {
