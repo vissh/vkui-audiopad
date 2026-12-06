@@ -93,6 +93,8 @@ System appearance is resolved synchronously through matchMedia before the first 
 
 The HTML entry contains a fixed-size startup skeleton before the JavaScript bundle runs. Account hydration retains that skeleton until the account query tree can mount. Toolbar action popups keep a 780×600 document and use VKUI’s contained AppRoot scroll controller. Modal scroll locking stays on that container, preserving Firefox’s intrinsic popup height. The contained viewport retains its scrollTop while locked, so VKUI’s saved negative top offset is neutralized visually to keep the background stationary during playlist creation and editing. Full extension tabs use global document scrolling. Navigation resets the active scroll controller, and closing a modal restores its previous position.
 
+At opening, the browser checks access to vk.ru alongside account hydration. Session verification and music pages start after access is confirmed. Without the grant, the access dialog is shown and the saved session and queue are retained. Refusing the browser prompt keeps the dialog available. Granting access from the dialog reloads the UI and resumes normal startup.
+
 Playlist and collection pages omit a track-group heading only when it exactly matches the visible navigation title. Distinct headings remain visible.
 
 ## Home discovery tiles
@@ -117,11 +119,15 @@ Artist Mix cards preserve separate background and foreground images, with 198×2
 
 Person cells use a neutral VKUI user fallback if their image is missing or fails. “Музыка друзей” renders 48 px server-supplied round avatars with left-aligned names and audio counts beside them in 225 px cells in My music and in Explore's continuation. “Показать все” opens the full friend grid. Selecting a friend or curator resolves the referenced user's or community's audio catalog. Visibility and access remain subject to VK's response.
 
+Selecting a playlist credit for a user or community opens their music through the same library route as “Музыка друзей”. The page shows the tracks and collections VK supplies for that owner, without the signed-in account’s recommendations.
+
 “Радио” is a separate navigation tab backed by the radiostations catalog route. Station cards preserve server names, logos and background colors. Activating a card plays its direct stream through the existing isRadio path, including pause/resume and next/previous. Adding or removing a station uses audio.followRadioStation/audio.unfollowRadioStation, validates the response and refreshes the open UI's account-scoped catalogs. A 28 px add/check glyph is centered over the card on hover or focus, with a transparent button above a darkened full-card overlay. Musical track-to-playlist and queue-saving actions exclude radio streams.
 
 Radio initially creates 12 station cards and appends eight at a time while its group intersects the viewport. Created cards retain their state, and their images use native lazy loading. Playback keeps the complete station playlist throughout this UI work. Only stations whose playback state changes rerender on play/pause or track selection. Playlist and Mix buttons likewise ignore playback changes belonging to another collection.
 
-Search renders all available result groups together. Static themed placeholders reserve space while the query is pending. Already created controls retain focus during updates, and failed results clear loading placeholders. Account and query identity remain part of the query cache key.
+Typing in “Поиск музыки” keeps the current tab open and shows up to seven suggestions from VK after a short pause. While the prefix is refined, compatible suggestions from the same account can remain visible until the new response arrives. The first suggestion can extend the typed prefix in the field. Right Arrow at the end of the field accepts that completion. Up and Down highlight a suggestion while keeping focus in the field. Enter, “Найти” when shown, or choosing a suggestion opens the results. Escape dismisses the list and keeps the text. Empty or failed suggestions leave free-text search available.
+
+Search renders all available result groups together. Static themed placeholders reserve space while the submitted query is pending. Already created controls retain focus during updates, and failed results clear loading placeholders. Account and query identity remain part of the suggestion and result cache keys.
 
 The Home Mix artwork uses four gradient layers animated with CSS transforms. Each layer moves continuously between two extremes, with a smooth reversal and a phase offset that starts near the center. Motion runs only during observed Mix playback while Home, the document and the artwork are visible. Pause, navigation, scrolling out of view and reduced-motion preferences suspend it. Its palette and floating geometry follow the existing artwork, with a softer gradient presentation.
 
@@ -134,6 +140,8 @@ My music has one “Плейлисты” block containing owned playlists, foll
 If VK explicitly reports that a followed copy is unavailable, opening the playlist or pressing Play tries its known original. If VK also reports the original as unavailable, the playlist page stops loading and shows a short hint with copyable diagnostics.
 
 Playlist-dialog actions hide their tooltip on activation and suppress the immediate focus-return hint. Closing or completing a dialog restores the trigger focus. Moving the mouse away restores a track row's duration and hides its actions, while keyboard-visible focus retains the controls. Subsequent hover and a genuine new focus can show the hint again.
+
+On album and playlist cards, hover highlights the cover independently of the title and credits. The cover and title open the track page. Selecting an artist credit opens the artist's music, and a named user or community with a known ID opens its music catalog. A credited name without an identified artist or owner opens music search. Descriptive subtitles are plain text. Playback, follow and editing controls remain independent of both destinations.
 
 Creation and editing support title, description, search/recommendation visibility, track selection from the paginated music library, removal and reordering. Editing loads every playlist track before enabling the form. Draft changes remain local until Save. audio.editPlaylist sends the complete ordered audio_ids snapshot, including access keys. VK prepends initial audio_ids during audio.createPlaylist, so creation reverses the transmitted list to preserve the visible draft order. Adding an individual track uses audio.addToPlaylist. Deleting an owned playlist requires an explicit confirmation in its editor.
 

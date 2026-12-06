@@ -374,14 +374,30 @@ it('edits all server tracks, stages order and removals, and submits the complete
 })
 
 it('retains followed playlists and release albums in one library rail without editing controls', async () => {
-  await session()
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ response: { count: 3, items: [saved, { ...saved, id: 11, title: 'Followed', original: { owner_id: -2, playlist_id: 5 } }, { ...saved, id: 12, title: 'Release', type: 'album' }] } })))
+  const browser = await session()
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    response: {
+      count: 3,
+      items: [
+        saved,
+        { ...saved, id: 11, title: 'Followed', original: { owner_id: -2, playlist_id: 5 } },
+        { ...saved, id: 12, title: 'Release', type: 'album', main_artists: [{ id: 'synthetic-artist', name: 'Release artist' }] }
+      ],
+      groups: [{ id: 2, name: 'Original curator' }]
+    }
+  })))
   const { MyPlaylists } = await import('@/features/manage-playlists')
   await mount(createElement(MyPlaylists, { userId: '1', active: true }))
   await screen.findByText('Followed')
   expect(screen.getByText('Release')).not.toBeNull()
   expect(screen.getAllByRole('heading', { name: 'Плейлисты' })).toHaveLength(1)
   expect(screen.getAllByRole('button', { name: 'Редактировать плейлист' })).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Original curator' }))
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'albums', showAllLink: 'https://vk.ru/audios-2' }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Release artist' }))
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'artist', id: 'synthetic-artist' }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Followed' }))
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'playlist', playlist: { ownerId: '1', id: '11' } }) })
 })
 
 it('stages track selection during creation and requires explicit confirmation before deletion', async () => {

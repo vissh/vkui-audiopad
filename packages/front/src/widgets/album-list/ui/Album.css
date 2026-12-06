@@ -11,10 +11,31 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  pointer-events: none;
 }
 
 .vkap_album_actions button {
   color: #fff;
+}
+
+.vkap_album_cover:hover .vkap_album_actions,
+.vkap_album_cover_button:focus-visible + .vkap_album_actions,
+.vkap_album_actions:focus-within {
+  opacity: 1;
+}
+
+.vkap_album_cover:hover .vkap_album_actions button {
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .vkap_album_actions {
+    opacity: 1;
+  }
+
+  .vkap_album_actions button {
+    pointer-events: auto;
+  }
 }
 
 .vkap_album_actions button:hover,

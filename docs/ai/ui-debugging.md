@@ -99,7 +99,7 @@ Before a warm comparison, visit the same pages and wait for fetches and cooperat
 
 Verify a paused starting state through observed played state and the visible player control before issuing a play/pause sequence. Allow storage/media delivery to settle. Fast repeated setup toggles can leave playback running and invalidate the comparison.
 
-Prime the same search query, then perform repeated returns in one bounded browser script so that tool round trips do not change cache freshness. Wait for both the expected row count and completion of remaining group placeholders. State whether timing includes the search debounce, network requests and frame waiting. A request cache hit can still require an expensive new UI mount.
+Prime the same search query, then perform repeated returns in one bounded browser script so that tool round trips do not change cache freshness. Start result timing at submission and wait for both the expected row count and completion of remaining group placeholders. Measure the suggestion debounce and rendering separately from network and frame waiting for the submitted result. A request cache hit can still require an expensive new UI mount.
 
 For first visits, capture network/data arrival separately from DOM insertion and paint. Keep single observations labeled as such. For repeated comparisons, retain the individual samples and their median. Run CPU benchmarks after builds and test suites have finished. Parallel test-suite warmups can exhaust short test timeouts and contaminate later cases, so retry those setup failures in isolated, bounded-worker runs before attributing them to a source revision. Save only sanitized aggregates from authenticated sessions.
 

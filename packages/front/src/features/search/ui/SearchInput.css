@@ -1,0 +1,70 @@
+.vkap_music_search {
+  position: relative;
+}
+
+.vkap_music_search_completion {
+  position: absolute;
+  inset-inline: 36px 0;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--vkui--color_text_secondary);
+  pointer-events: none;
+}
+
+.vkap_music_search_completion > span {
+  visibility: hidden;
+}
+
+.vkap_music_search_suggestions {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + 4px) 0 auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  max-height: min(280px, 52vh);
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--vkui--size_border_radius--regular);
+  background: var(--vkui--color_background_content);
+  box-shadow: var(--vkui--elevation3);
+}
+
+.vkap_music_search_suggestions > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--vkui--color_text_primary);
+  border-radius: var(--vkui--size_border_radius_paper--regular);
+  cursor: pointer;
+}
+
+.vkap_music_search_suggestions > li > svg {
+  color: var(--vkui--color_icon_secondary);
+  flex: none;
+}
+
+.vkap_music_search_suggestions > li > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vkap_music_search_suggestions > li[aria-selected='true'] {
+  background: var(--vkui--color_background_content--active);
+}
+
+@media (hover: hover) {
+  .vkap_music_search_suggestions > li:hover {
+    background: var(--vkui--color_background_content--hover);
+  }
+}
+
+@media (forced-colors: active) {
+  .vkap_music_search_suggestions,
+  .vkap_music_search_suggestions > li[aria-selected='true'] {
+    border: 1px solid Highlight;
+  }
+}

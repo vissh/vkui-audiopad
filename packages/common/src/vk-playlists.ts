@@ -1,5 +1,5 @@
 import { request, QUERY_API_VERSION, VK_APP_ID, VKApiError } from './vk-api-client'
-import { type JSONObject, type JSONValue, type Playlist, type SessionIdentity, type TrackItem } from './types'
+import { type JSONObject, type JSONValue, type Playlist, type SessionIdentity, type TrackArtist, type TrackItem } from './types'
 import { toTrackItemFromAPIResponse } from './converter'
 import { playlistCovers } from './catalog-images'
 import { getSessionToken } from './session-client'
@@ -17,6 +17,9 @@ export interface MusicPlaylist {
   covers?: string[]
   authorName?: string
   authorAvatarUrl?: string
+  authorArtists?: TrackArtist[]
+  authorOwnerId?: string
+  authorIsSubtitle?: boolean
   editable?: boolean
   isAlbum?: boolean
   noDiscover?: boolean
@@ -63,7 +66,7 @@ export const getPlaylists = async (userId: string, offset = 0, signal?: AbortSig
   const items = response.items.map(value => {
     const playlist = parsePlaylist(value)
     const credits = getCredits(value as Record<string, unknown>, Array.isArray(response.profiles) ? response.profiles : [], Array.isArray(response.groups) ? response.groups : [])
-    return { ...playlist, authorName: credits.name, authorAvatarUrl: credits.avatarUrl }
+    return { ...playlist, authorName: credits.name, authorAvatarUrl: credits.avatarUrl, authorArtists: credits.artists, authorOwnerId: credits.ownerId, authorIsSubtitle: credits.isSubtitle }
   })
   const next = offset + items.length
   if (next < response.count && items.length === 0) return invalid()

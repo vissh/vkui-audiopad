@@ -1,6 +1,6 @@
 import { Banner, Button, Group } from '@vkontakte/vkui'
 import { useEffect, type FC } from 'react'
-import { setRequestPermissionModal, setSignInModal } from '@/entities/modal'
+import { setSignInModal } from '@/entities/modal'
 import { errorHint } from '@/shared/lib/error-report'
 import { ErrorReport } from '@/shared/ui/error-report'
 import { useUpdateWebToken } from '../model/hooks'
@@ -11,14 +11,6 @@ export const SignIn: FC = () => {
   useEffect(() => {
     if (webToken?.error?.type === 'unauthorized') setSignInModal()
   }, [webToken])
-
-  useEffect(() => {
-    let active = true
-    chrome.permissions.contains({ origins: ['*://*.vk.ru/*'] }, allowed => {
-      if (active && !allowed) setRequestPermissionModal()
-    })
-    return () => { active = false }
-  }, [])
 
   if (!isError && webToken?.error?.type !== 'exception') return null
 

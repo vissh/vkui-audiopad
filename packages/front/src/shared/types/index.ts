@@ -17,6 +17,9 @@ export type Album = commonTypes.Playlist & {
   trackCount?: number
   playCount?: number
   authorAvatarUrl?: string
+  authorArtists?: commonTypes.TrackArtist[]
+  authorOwnerId?: string
+  authorIsSubtitle?: boolean
   infoLine: string
 }
 

@@ -1,5 +1,7 @@
-import { Footnote, HorizontalCell, Subhead, Tappable } from '@vkontakte/vkui'
-import { type FC } from 'react'
+import { Icon36PlaylistOutline } from '@vkontakte/icons'
+import { Footnote, HorizontalCell, Image, Link, Subhead, Tappable } from '@vkontakte/vkui'
+import { type FC, type ReactNode } from 'react'
+import { hasTextSelection } from '@/shared/lib/text-selection'
 import { type Album } from '@/shared/types'
 import { LoadingPlaceholder as Skeleton } from '@/shared/ui/loading-placeholder'
 import { MediaCover } from '@/shared/ui/media-cover'
@@ -10,26 +12,40 @@ const size = 144
 
 interface AlbumCellProps {
   album: Album
-  overlay?: React.ReactNode
+  overlay?: ReactNode
+  banner?: boolean
   onClick: () => void
 }
 
-export const AlbumCell: FC<AlbumCellProps> = ({ album, overlay, onClick }) => {
+export const AlbumCell: FC<AlbumCellProps> = ({ album, overlay, banner = false, onClick }) => {
+  const coverButton = <AlbumCoverButton title={album.title} onClick={onClick} />
   return (
     <HorizontalCell
-      Component='div'
-      size={size + 20}
-      noPadding
+      size={banner ? 'auto' : size + 20}
+      noPadding={!banner}
       className='vkap_album_cell'
-      title={<Tappable Component='button' type='button' hoverMode='none' activeMode='none' className='vkap_album_title_button vkap_subtitle' onClick={event => { event.stopPropagation(); onClick() }}>{album.title}</Tappable>}
-      subtitle={<AlbumAuthor name={album.authorName} avatarUrl={album.authorAvatarUrl} />}
+      title={<AlbumTitle onClick={onClick}>{album.title}</AlbumTitle>}
+      subtitle={album.authorName.trim().length > 0 && <AlbumAuthor name={album.authorName} avatarUrl={album.authorAvatarUrl} artists={album.authorArtists} ownerId={album.authorOwnerId} subtitleOnly={album.authorIsSubtitle} />}
       extraSubtitle={album.infoLine.length > 0 && <span className='vkap_subtitle'>{album.infoLine}</span>}
-      onClick={onClick}
     >
-      <MediaCover images={album.gridCoverUrls.length > 0 ? album.gridCoverUrls : album.coverUrl.length > 0 ? [album.coverUrl] : []} size={size}>{overlay}</MediaCover>
+      <div className={overlay == null ? 'vkap_album_cover vkap_album_cover_static' : 'vkap_album_cover'}>
+        {banner
+          ? <Image widthSize={350} heightSize={175} size={175} src={album.coverUrl} loading='lazy' alt='' fallbackIcon={<Icon36PlaylistOutline />}>{coverButton}</Image>
+          : <MediaCover images={album.gridCoverUrls.length > 0 ? album.gridCoverUrls : album.coverUrl.length > 0 ? [album.coverUrl] : []} size={size}>{coverButton}{overlay}</MediaCover>}
+      </div>
     </HorizontalCell>
   )
 }
+
+export const AlbumTitle = ({ children, className, disabled, onClick }: { children: string, className?: string, disabled?: boolean, onClick: () => void }) => (
+  <Link Component='button' type='button' focusVisibleMode='inside' className={className == null ? 'vkap_album_title_button' : `vkap_album_title_button ${className}`} aria-disabled={disabled || undefined} onClick={event => { if (!disabled && !hasTextSelection(event)) onClick() }}>
+    {children}
+  </Link>
+)
+
+export const AlbumCoverButton = ({ title, disabled, onClick }: { title: string, disabled?: boolean, onClick: () => void }) => (
+  <Tappable Component='button' type='button' className='vkap_album_cover_button' hoverMode='none' activeMode='none' aria-label={`Открыть «${title}»`} aria-disabled={disabled || undefined} onClick={() => { if (!disabled) onClick() }} />
+)
 
 export const AlbumSkeleton: FC = () => (
   <div className='vkap_album_cell vkap_album_skeleton'>

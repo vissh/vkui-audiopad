@@ -58,7 +58,7 @@ it('separates track playback, artist navigation and actions into named keyboard 
 })
 
 it('keeps album navigation and overlay actions independent in the accessibility tree', async () => {
-  createChrome()
+  const browser = createChrome({ activeTab: { tab: 'explore' } })
   const { AlbumCell } = await import('@/entities/album')
   const { RecommendedPlaylist } = await import('@/entities/recommended-playlist')
   const album: Album = { id: '10', ownerId: '1', blockId: '', title: 'Подборка', tracks: [], accessHash: '', followHash: '', isFollowed: false, isVkMix: false, isRadio: false, nextOffset: '', hasMore: false, coverUrl: 'https://images.invalid/cover.jpg', gridCoverUrls: [], authorLine: 'Исполнители', authorName: 'Автор', infoLine: '' }
@@ -67,10 +67,44 @@ it('keeps album navigation and overlay actions independent in the accessibility 
   const action = createElement('button', { onClick: (event) => { event.stopPropagation(); play() } }, 'Слушать подборку')
   const view = await mount(createElement('div', {}, createElement(AlbumCell, { album, onClick: open, overlay: action }), createElement('ul', {}, createElement(RecommendedPlaylist, { album, onClick: open, action }))))
   await audit(view.container)
+  const title = screen.getByRole('button', { name: 'Подборка' })
+  const cover = screen.getByRole('button', { name: 'Открыть «Подборка»' })
+  const author = screen.getByRole('button', { name: 'Автор' })
+  const coverRegion = cover.closest('.vkap_album_cover')
+  expect(coverRegion?.contains(title)).toBe(false)
+  expect(coverRegion?.contains(author)).toBe(false)
+  for (const button of [title, cover, author]) {
+    expect(button.parentElement?.closest('button, [role="button"]')).toBeNull()
+    button.focus()
+    expect(document.activeElement).toBe(button)
+  }
   for (const button of screen.getAllByRole('button', { name: 'Слушать подборку' })) fireEvent.click(button)
   expect(play).toHaveBeenCalledTimes(2)
+  fireEvent.click(author)
+  await waitFor(() => { expect(browser.snapshot().activeTab).toMatchObject({ tab: 'search', value: 'Автор' }) })
   expect(open).not.toHaveBeenCalled()
+  fireEvent.click(title)
+  fireEvent.click(cover)
   fireEvent.click(screen.getByRole('button', { name: /Подборка.*Исполнители/ }))
+  expect(open).toHaveBeenCalledTimes(3)
+})
+
+it('shows descriptive catalog subtitles as text without an author action', async () => {
+  createChrome()
+  const { AlbumCell } = await import('@/entities/album')
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const { blocks } = parseTokenCatalog({
+    response: {
+      section: { id: 'synthetic', blocks: [{ id: 'playlists', data_type: 'music_playlists', playlists_ids: ['1_10'] }] },
+      playlists: [{ id: 10, owner_id: 1, title: 'Подборка', subtitle: 'Обновляется каждую неделю' }]
+    }
+  })
+  const block = blocks[0]
+  if (block?.dataType !== 'albums') throw new Error('Expected albums')
+  const open = vi.fn()
+  await mount(createElement(AlbumCell, { album: block.albums[0], onClick: open }))
+  expect(screen.getByText('Обновляется каждую неделю').closest('button, a')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Подборка' }))
   expect(open).toHaveBeenCalledOnce()
 })
 

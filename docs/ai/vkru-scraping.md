@@ -17,9 +17,12 @@ Token methods:
 
 - catalog.getAudioArtist: artist/subpage data selected with url.
 - catalog.getAudio: music-page blocks from /audios<id>?section=<name>&block=<block>, including Home/Explore/My music.
+- catalog.getAudioSearch: music query suggestions in response.suggestions[].title.
 - catalog.getSection: /music/catalog/* pages, called by the website through batch.call.
 
 The common pattern is page url + need_blocks=1 -> response.catalog.sections[0].id. The api.vk.ru/web.api.vk.ru hosts worked interchangeably in the investigated flows; app ID is VK_APP_ID (6287487) from vk-api-client.ts. These are observations about a changing upstream, not permanent guarantees.
+
+On December 6 the music search field on My music used v=5.291 with query, show_suggests=1, need_blocks=1 and screen_ref=search_music_service. The same request returned the visible suggestions on api.vk.ru. With need_blocks=0 the suggestion field was absent. The shared catalog version 5.246 returned only the literal input for the tested prefix. Audiopad reads only suggestion titles. Submitted search keeps its legacy section=search request. The legacy playlist records include authorName and authorLine markup with artist links. Artist links and explicit profile or community IDs provide internal music destinations.
 
 Tokens are obtained from cookies through POST login.vk.ru/?act=web_token with version=1&app_id=6287487, returning data.access_token/expires/user_id. The background session owner uses the existing raw client, coordinates refresh and persists credentials. Pages use the common session client; do not create another token writer.
 
@@ -77,6 +80,8 @@ Artist Mix actions provide images for their background and foreground_images for
 Native playlist checks on November 8 used existing one-, two-, three- and four-cover examples. `photo` repeated the first entry of `thumbs` even when more tiles were available. Prefer valid `thumbs`, retain server order and duplicates, and fall back to `photo` only when no usable tiles exist. Two tiles are vertical halves, three are one full-height left tile plus two right tiles, and four fill the left column before the right column. These covers use existing playlist metadata.
 
 Playlist credits resolve original.owner_id for followed copies, then profiles or groups. Release main_artists retain their artist labels. Request extended=1 and fields=photo_50,photo_100 on catalog/library reads to obtain user avatars. The native cover hover shows count beside the articles icon and plays beside headphones. Queue-save drafts can resolve missing metadata through audio.getById with audios in batches of at most 100 while retaining their captured IDs and access keys.
+
+Use the bare /audios<ownerId> URL to resolve a playlist author's library through catalog.getAudio, as for friend cards. A URL ending in ?section=all can return the signed-in account's tabbed catalog even when the path names another owner. Restored author links with that exact query resolve to the bare owner URL. Show-all links with a block parameter retain that parameter.
 
 The native playlist editor uses audio.createPlaylist/audio.editPlaylist with owner_id, title, description, no_discover and audio_ids. Creation prepends its initial tracks. Editing preserves the provided order. audio.get supplies paginated editor tracks, and audio.getPlaylistById establishes editable ownership and current metadata. Followed playlists can use the current user's owner_id but retain original, while albums can use the string type album. Ownership alone cannot establish editability. audio.followPlaylist returns the new library copy through owner_id/playlist_id. Unfollowing uses audio.deletePlaylist with that copy identity. A canonical source owner/id receives error 15. Preserve the returned identity or resolve original from audio.getPlaylists before removal.
 

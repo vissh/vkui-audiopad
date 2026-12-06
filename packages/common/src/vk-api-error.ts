@@ -7,7 +7,7 @@ const operations = new Set([
   'audio.getLyrics', 'audio.getStreamMixAudios', 'audio.getStreamMixSettings', 'audio.setBroadcast', 'audio.followRadioStation', 'audio.unfollowRadioStation',
   'audio.add', 'audio.delete', 'audio.restore', 'audio.get', 'audio.getById', 'audio.getPlaylists', 'audio.getPlaylistById', 'audio.createPlaylist', 'audio.editPlaylist', 'audio.deletePlaylist', 'audio.followPlaylist', 'audio.addToPlaylist', 'audio.setPlaylistCoverPhoto', 'audio.deletePlaylistCoverPhoto',
   'photos.getAudioPlaylistCoverUploadServer', 'photos.saveAudioPlaylistCover',
-  'catalog.getAudio', 'catalog.getAudioArtist', 'catalog.getAudioCurator', 'catalog.getSection'
+  'catalog.getAudio', 'catalog.getAudioArtist', 'catalog.getAudioCurator', 'catalog.getAudioSearch', 'catalog.getSection'
 ])
 const kinds = new Set<VKApiFailureKind>(['unauthorized', 'rate-limit', 'http', 'network', 'format', 'timeout', 'unavailable', 'vk', 'session-changed'])
 const stages = new Set(['request', 'reconnect', 'retry', 'token', 'refresh', 'profile', 'storage', 'transport', 'response'])

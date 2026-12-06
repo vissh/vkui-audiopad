@@ -8,7 +8,9 @@ export const fetchAlbums = async (showAllLink: string, signal?: AbortSignal): Pr
   const curator = /^\/music\/curator\/([\w-]+)$/.exec(url.pathname)
   if (url.protocol === 'https:' && ['vk.ru', 'vk.com'].includes(url.hostname) && curator != null) return { ...await fetchCuratorCatalog(curator[1], signal), tokenCatalog: true }
   if (url.protocol === 'https:' && ['vk.ru', 'vk.com'].includes(url.hostname) && /^\/audios-?[1-9]\d*$/.test(url.pathname) && (!url.search || url.searchParams.get('section') === 'all')) {
-    const sectionId = await vkApiClient.getAudioCatalogSectionId(url.href)
+    // Restore older author links as owner libraries. The all tab returns the account catalog.
+    const ownerLink = url.search === '?section=all' ? `https://vk.ru${url.pathname}` : url.href
+    const sectionId = await vkApiClient.getAudioCatalogSectionId(ownerLink)
     signal?.throwIfAborted()
     if (sectionId == null) throw new vkApiClient.VKApiError('format')
     return { ...await fetchCatalogSection(sectionId, '', signal), tokenCatalog: true }

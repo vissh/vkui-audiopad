@@ -9,24 +9,37 @@ import {
   View
 } from '@vkontakte/vkui'
 import '@vkontakte/vkui/dist/vkui.css'
-import { type FC } from 'react'
+import { useEffect, useState, type FC } from 'react'
 import { Player } from '@/widgets/player'
 import { PlaylistDialogs } from '@/features/manage-playlists'
 import { SignIn } from '@/features/sign-in'
-import { AppModalRoot, themeAtom } from '@/entities/modal'
+import { AppModalRoot, setRequestPermissionModal, themeAtom } from '@/entities/modal'
 import { useAtomValue } from '@/shared/lib/atom'
 import { Notification } from '@/shared/ui/notification'
 import { ApplicationViewport } from './ApplicationViewport'
 import { Pages } from './Pages'
 import { SessionQueryProvider } from './SessionQueryProvider'
+import { StartupSkeleton } from './StartupSkeleton'
 import { usePlaybackShortcut } from './use-playback-shortcut'
 import { useSystemColorScheme } from './use-system-color-scheme'
 import './base.css'
 
 export const Application: FC = () => {
-  usePlaybackShortcut()
+  const [vkAccess, setVkAccess] = useState<boolean | null>(null)
+  usePlaybackShortcut(vkAccess === true)
   const theme = useAtomValue(themeAtom)
   const systemColorScheme = useSystemColorScheme()
+
+  useEffect(() => {
+    let active = true
+    const onResult = (allowed: boolean) => {
+      if (!active) return
+      setVkAccess(allowed)
+      if (!allowed) setRequestPermissionModal()
+    }
+    void chrome.permissions.contains({ origins: ['*://*.vk.ru/*'] }).then(onResult, () => { onResult(false) })
+    return () => { active = false }
+  }, [])
 
   return (
     <SessionQueryProvider>
@@ -44,17 +57,22 @@ export const Application: FC = () => {
               >
                 <View activePanel='vkaudiopad'>
                   <Panel id='vkaudiopad'>
-                    <a className='vkap_skip_link' href='#vkap-content'>Перейти к содержимому</a>
-                    <a className='vkap_skip_link' href='#vkap-player'>Перейти к плееру</a>
-                    <Player />
-                    <SignIn />
-                    <Pages />
-                    <Notification />
+                    {vkAccess === true && (
+                      <>
+                        <a className='vkap_skip_link' href='#vkap-content'>Перейти к содержимому</a>
+                        <a className='vkap_skip_link' href='#vkap-player'>Перейти к плееру</a>
+                        <Player />
+                        <SignIn />
+                        <Pages />
+                        <Notification />
+                      </>
+                    )}
+                    {vkAccess === null && <StartupSkeleton />}
                   </Panel>
                 </View>
               </SplitCol>
               <AppModalRoot />
-              <PlaylistDialogs />
+              {vkAccess === true && <PlaylistDialogs />}
             </SplitLayout>
           </ApplicationViewport>
         </AdaptivityProvider>

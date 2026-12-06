@@ -10,8 +10,8 @@ const userIdAtom = storageAtom({
   onReady: () => { readyAtom.set(true) }
 })
 
-export const useSessionUserId = () => {
-  return useAtomValue(userIdAtom)
+export const useSessionUserId = (active = true) => {
+  return useAtomValue(userIdAtom, active)
 }
 
 export const useSessionReady = () => useAtomValue(readyAtom)
