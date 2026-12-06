@@ -7,7 +7,7 @@
         "@vkontakte/vkui-mcp@1.1.0"
       ],
       "env": {
-        "VKUI_VERSION": "8.4.3"
+        "VKUI_VERSION": "8.5.2"
       }
     },
     "chrome-devtools": {
