@@ -48,6 +48,20 @@ it('separates equal playlist IDs belonging to different owners', async () => {
   expect(fetchPlaylist).toHaveBeenCalledTimes(2)
 })
 
+it('retries a playlist page after an unexpected response format', async () => {
+  const { vkApiClient } = await import('@vk-audiopad/common')
+  const source = playlist([], '10')
+  const fetchPlaylist = vi.fn(async () => ({ playlist: source }))
+  fetchPlaylist.mockRejectedValueOnce(new vkApiClient.VKApiError('format', { operation: 'load_section', stage: 'response' }))
+  vi.doMock('@/shared/api', () => ({ fetchPlaylist, fetchMorePlaylistTracks: vi.fn() }))
+  const { useBlockPlaylistData } = await import('../../packages/front/src/pages/playlist-tracks/model/hooks')
+  const { client, wrapper } = await queryWrapper()
+  client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retryDelay: 0 } })
+  const view = renderHook(() => useBlockPlaylistData('1', source, '1'), { wrapper })
+  await waitFor(() => { expect(view.result.current.data?.playlist).toEqual(source) })
+  expect(fetchPlaylist).toHaveBeenCalledTimes(2)
+})
+
 it('ignores a late response when a refetch has replaced the cached cursor', async () => {
   const page = deferred<{ sectionId: string, nextFrom: string, blocks: [] }>()
   const fetchMore = vi.fn(async () => await page.promise)

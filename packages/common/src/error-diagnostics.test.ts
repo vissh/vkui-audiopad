@@ -11,6 +11,7 @@ it('reports only approved diagnostic fields even for serialized errors', () => {
 it('does not copy arbitrary thrown values, nested errors or unknown metadata', () => {
   expect(describeError(new TypeError('private-message'))).toMatchObject({ name: 'TypeError', message: 'Unexpected application error' })
   expect(JSON.stringify(describeError({ kind: 'network', operation: 'private-operation', contentType: 'private-type', stage: 'private-stage', attempt: 999, status: -1, code: 'private-code' }))).not.toContain('private')
+  expect(describeError({ kind: 'format', operation: 'load_section', stage: 'response', playlistSource: 'private-source' })).not.toHaveProperty('playlistSource')
   expect(describeError('private-string')).toEqual({ name: 'Error', message: 'Unexpected application error' })
   expect(readVKApiError({ kind: 'private-kind' })).toBeUndefined()
   expect(describeError(new VKApiError('timeout', { operation: 'audio.get', stage: 'request' }))).toMatchObject({ kind: 'timeout', operation: 'audio.get', stage: 'request' })

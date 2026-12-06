@@ -116,6 +116,7 @@ export interface Playlist {
   isFollowed: boolean
   canFollow?: boolean
   followedPlaylist?: { ownerId: string, id: string }
+  originalPlaylist?: { ownerId: string, id: string, accessHash: string }
 }
 
 export type AudioTuple = [audioRawId: string, accessKey: string]

@@ -82,6 +82,10 @@ The native playlist editor uses audio.createPlaylist/audio.editPlaylist with own
 
 The cover flow uses photos.getAudioPlaylistCoverUploadServer, an HTTPS pu.vk.ru multipart upload, photos.saveAudioPlaylistCover with response_json, and audio.setPlaylistCoverPhoto with playlist_owner_id, playlist_id, hash and serialized photo. Cover APIs retain the website's observed version 5.255 independently of the existing catalog version. audio.deletePlaylistCoverPhoto removes an attached cover. The staged upload is bound to its session identity and stores no token/hash in persistent extension data. API request expectedIdentity guards prevent an old staged payload being saved under a later epoch.
 
+For followed library playlists, audio.getPlaylists can supply separate ID and access-key pairs for the copy and its original. In an authenticated read-only probe, load_section returned HTTP 200 with payload [0, [false]] for an unavailable playlist ID. Working copies and originals returned separate playlist objects with the same tracks, and get_audio_ids_by_source accepted the original identity and access key.
+
+Playlist opening and direct play try the library copy first. The explicit false response allows one original lookup per attempt using original.owner_id, original.playlist_id and original.access_key, when the original identity is known. Playback and pagination use the resolved original, while the copy identity identifies the active library tile and remains the removal target. A successful empty list is a valid playlist.
+
 Keep fixtures synthetic. The [parity follow-up](testing.md#catalog-and-playlist-parity-follow-up-november-7-2026) distinguishes current authenticated observations, controlled failure coverage and unfinished browser checks.
 
 ## Add a VK data feature

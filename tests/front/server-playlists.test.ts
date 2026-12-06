@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, Fragment, type ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { type commonTypes as CommonTypes } from '@vk-audiopad/common'
 import { createChrome } from '../helpers/chrome'
 import { controlledFetch } from '../helpers/fetch'
 import { track } from '../helpers/playback'
@@ -177,6 +178,170 @@ it('opens a saved empty server playlist with its title and a useful empty state'
   await mount(createElement(PlaylistTracks, { userId: '1', fromId: '1', playlist: source }))
   expect(await screen.findByText(/В плейлисте пока нет треков/)).not.toBeNull()
   expect(screen.getByRole('heading', { name: 'Empty playlist' })).not.toBeNull()
+})
+
+it('opens a saved playlist by its original when VK cannot load the library copy', async () => {
+  vi.stubGlobal('IntersectionObserver', class { observe () {} unobserve () {} disconnect () {} })
+  const browser = await session()
+  const { commonTypes, messageValidation, vkPlaylists } = await import('@vk-audiopad/common')
+  const { PlaylistTracks } = await import('@/pages/playlist-tracks')
+  const { PlayPlaylistButton } = await import('@/features/play-or-pause-album')
+  const tuple: CommonTypes.JSONValue[] = []
+  tuple[commonTypes.AudioTupleIndex.ID] = 73
+  tuple[commonTypes.AudioTupleIndex.OWNER_ID] = -20
+  tuple[commonTypes.AudioTupleIndex.TITLE] = 'Track from the original'
+  tuple[commonTypes.AudioTupleIndex.HASHES] = '//////'
+  const nextTrack = [...tuple]
+  nextTrack[commonTypes.AudioTupleIndex.ID] = 74
+  nextTrack[commonTypes.AudioTupleIndex.TITLE] = 'Track from the next page'
+  const lookups: unknown[] = []
+  const savedCopy = { ...saved, title: 'Saved copy', count: 1, access_key: 'copy-key', original: { owner_id: -20, playlist_id: 30, access_key: 'original-key' } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('audio.getPlaylists')) {
+      return Response.json({ response: { count: 1, items: [savedCopy] } })
+    }
+    if (url.includes('audio.getPlaylistById')) return Response.json({ response: savedCopy })
+    const body = init?.body
+    if (url.includes('act=load_block_playlist') && body instanceof FormData && body.get('block_id') === 'continuation' && body.get('start_from') === '1') {
+      return Response.json({ payload: [0, [{ id: '30', ownerId: '-20', blockId: 'continuation', list: [nextTrack] }]] })
+    }
+    if (!url.includes('act=load_section') || !(body instanceof FormData)) throw new Error('Unexpected playlist request')
+    lookups.push([body.get('owner_id'), body.get('playlist_id'), body.get('access_hash')])
+    if (body.get('owner_id') === '1') return Response.json({ payload: [0, [false]] })
+    return Response.json({ payload: [0, [{ id: '30', ownerId: '-20', title: 'Saved copy', blockId: 'continuation', hasMore: true, nextOffset: '1', list: [tuple] }]] })
+  }))
+  const page = await vkPlaylists.getPlaylists('1', 0, undefined, 'library')
+  const source = vkPlaylists.toPlaybackPlaylist(page.items[0])
+  const view = await mount(createElement(PlaylistTracks, { userId: '1', fromId: '1', playlist: source }))
+  expect(await screen.findByText('Track from the original')).not.toBeNull()
+  expect(lookups).toEqual([['1', '10', 'copy-key'], ['-20', '30', 'original-key']])
+  fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }))
+  expect(await screen.findByText('Track from the next page')).not.toBeNull()
+  expect(screen.getByText('Track from the original')).not.toBeNull()
+  expect(view.client.getQueryData(['blockPlaylist', '1', '1', '10', '', '1'])).toMatchObject({
+    playlist: { accessHash: 'original-key', followedPlaylist: { ownerId: '1', id: '10' } }
+  })
+
+  view.unmount()
+  browser.api.runtime.onMessage.addListener((message, _sender, reply) => {
+    if (messageValidation.isPlayerCommand(message) && 'requestId' in message) {
+      reply({ requestId: message.requestId, ok: true, outcome: 'handled' })
+    }
+  })
+  await mount(createElement(PlayPlaylistButton, { userId: '1', album: source }))
+  fireEvent.click(screen.getByRole('button', { name: 'Воспроизвести: Saved copy' }))
+  await waitFor(() => {
+    expect(browser.api.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({
+      type: commonTypes.MessageType.ACTIVE_TRACK,
+      playlist: expect.objectContaining({
+        ownerId: '-20',
+        id: '30',
+        accessHash: 'original-key',
+        followedPlaylist: { ownerId: '1', id: '10' },
+        tracks: [expect.objectContaining({ id: '-20_73' })]
+      })
+    }))
+  })
+  const selection = browser.api.runtime.sendMessage.mock.calls.map(([message]) => message).find(message =>
+    typeof message === 'object' && message != null && 'type' in message && message.type === commonTypes.MessageType.ACTIVE_TRACK
+  )
+  if (!selection || typeof selection !== 'object' || !('playlist' in selection) || !messageValidation.isPlaylist(selection.playlist)) throw new Error('Expected valid playlist selection')
+  await act(async () => { await browser.api.storage.local.set({ currentPlaylist: selection.playlist, playbackRequested: true }) })
+  fireEvent.click(await screen.findByRole('button', { name: 'Приостановить: Saved copy' }))
+  expect(browser.api.runtime.sendMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: commonTypes.MessageType.TOGGLE_PLAYBACK }))
+  expect(lookups).toHaveLength(4)
+})
+
+it.each([
+  { value: false, kind: 'unavailable' },
+  { value: 'private-upstream-value', kind: 'format' }
+])('reports a playlist response failure with a safe $kind reason', async ({ value, kind }) => {
+  const { vkPlaylists } = await import('@vk-audiopad/common')
+  const { fetchPlaylist } = await import('@/shared/api')
+  const { createErrorReport } = await import('@/shared/lib/error-report')
+  const source = vkPlaylists.toPlaybackPlaylist({ ownerId: '1', id: '10', title: 'Private playlist title', description: '', count: 0, accessKey: 'private-key' })
+  const network = vi.fn(async () => Response.json({ payload: [0, [value]] }))
+  vi.stubGlobal('fetch', network)
+  const error: unknown = await fetchPlaylist({ fromId: '1', playlist: source }).catch(error => error)
+  const report = createErrorReport(error)
+  expect(report.error).toMatchObject({ kind, operation: 'load_section', stage: 'response' })
+  expect(JSON.stringify(report)).not.toMatch(/private-(upstream-value|key)|Private playlist title/)
+  expect(network).toHaveBeenCalledOnce()
+})
+
+it.each([
+  { kind: 'network', response: async () => { throw new Error('Network failed') } },
+  { kind: 'http', response: async () => Response.json({ payload: [0, [false]] }, { status: 503 }) },
+  { kind: 'format', response: async () => Response.json({ payload: [1, [false]] }) }
+])('does not fall back after a $kind failure of the saved copy', async ({ kind, response }) => {
+  const { vkPlaylists } = await import('@vk-audiopad/common')
+  const { fetchPlaylist } = await import('@/shared/api')
+  const network = vi.fn(response)
+  vi.stubGlobal('fetch', network)
+  const source = vkPlaylists.toPlaybackPlaylist({
+    ownerId: '1',
+    id: '10',
+    title: 'Saved copy',
+    description: '',
+    count: 1,
+    accessKey: 'copy-key',
+    original: { ownerId: '-20', id: '30' }
+  })
+  await expect(fetchPlaylist({ fromId: '1', playlist: source })).rejects.toMatchObject({ kind, operation: 'load_section', playlistSource: 'copy' })
+  expect(network).toHaveBeenCalledOnce()
+})
+
+it('stops when VK cannot open either playlist and identifies the original lookup in the copyable report', async () => {
+  await session()
+  const { vkPlaylists } = await import('@vk-audiopad/common')
+  const { PlaylistTracks } = await import('@/pages/playlist-tracks')
+  const source = vkPlaylists.toPlaybackPlaylist({
+    ownerId: '1',
+    id: '10',
+    title: 'Unavailable playlist',
+    description: '',
+    count: 1,
+    accessKey: 'private-copy-key',
+    original: { ownerId: '-20', id: '30' }
+  })
+  const requests: string[] = []
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('audio.getPlaylistById')) return Response.json({ error: { error_code: 15 } })
+    const body = init?.body
+    if (!url.includes('act=load_section') || !(body instanceof FormData)) throw new Error('Unexpected playlist request')
+    requests.push(String(body.get('playlist_id')))
+    return Response.json({ payload: ['0', [false]] })
+  }))
+  await mount(createElement(PlaylistTracks, { userId: '1', fromId: '1', playlist: source }))
+  await screen.findByText(/^VK не открыл плейлист\./)
+  fireEvent.click(screen.getByText('Информация об ошибке', { selector: 'summary' }))
+  const report = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Информация об ошибке' }).value
+  expect(JSON.parse(report).error).toMatchObject({ kind: 'unavailable', operation: 'load_section', stage: 'response', playlistSource: 'original' })
+  expect(report).not.toContain('private-copy-key')
+  expect(requests).toEqual(['10', '30'])
+})
+
+it('cancels a pending original playlist lookup when the caller leaves', async () => {
+  const { vkPlaylists } = await import('@vk-audiopad/common')
+  const { fetchPlaylist } = await import('@/shared/api')
+  const network = controlledFetch()
+  const controller = new AbortController()
+  const reason = new Error('Caller left the playlist')
+  const source = vkPlaylists.toPlaybackPlaylist({
+    ownerId: '1',
+    id: '10',
+    title: 'Saved copy',
+    description: '',
+    count: 1,
+    accessKey: '',
+    original: { ownerId: '-20', id: '30' }
+  })
+  const failure = expect(fetchPlaylist({ fromId: '1', playlist: source }, controller.signal)).rejects.toBe(reason)
+  network.requests[0].resolve(Response.json({ payload: [0, [false]] }))
+  await vi.waitFor(() => { expect(network.requests).toHaveLength(2) })
+  controller.abort(reason)
+  await failure
+  expect(network.requests[1].init?.signal?.aborted).toBe(true)
 })
 
 it('edits all server tracks, stages order and removals, and submits the complete remaining sequence once', async () => {
