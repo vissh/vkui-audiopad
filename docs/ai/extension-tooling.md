@@ -43,7 +43,7 @@ To refresh the project vendor snapshots, use the same command as the monthly wor
 npx -y skills update -y -p
 ```
 
-Review and commit `.agents/skills` and `skills-lock.json` together, then run `npm run check`. Do not hand-edit vendor files or their computed hashes. The v2 skills lock records the two GoogleChrome skills and the unchanged FSD snapshot using the installer's current hash format. The upstream snapshots initially adopted here match the locally installed copies byte-for-byte; no unrelated primary-checkout edits were moved or removed. Updates may change instructions as well as reference material, so green checks still require a compatibility review. See [maintenance](maintenance.md).
+Review and commit `.agents/skills` and `skills-lock.json` together, then run `npm run check`. The monthly workflow stages only these paths because the installer can also generate client-specific skill copies. Do not hand-edit vendor files or their computed hashes. The v2 skills lock records the two GoogleChrome skills and the unchanged FSD snapshot using the installer's current hash format. The upstream snapshots initially adopted here match the locally installed copies byte-for-byte; no unrelated primary-checkout edits were moved or removed. Updates may change instructions as well as reference material, so green checks still require a compatibility review. See [maintenance](maintenance.md).
 
 ### Compatibility boundaries
 

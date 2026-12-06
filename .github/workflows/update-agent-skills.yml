@@ -27,6 +27,9 @@ jobs:
       - name: Create pull request if changed
         uses: peter-evans/create-pull-request@v8
         with:
+          add-paths: |
+            .agents/skills/
+            skills-lock.json
           branch: chore/update-agent-skills
           title: 'chore: update AI agent skills'
           commit-message: 'chore: update vendored AI agent skills'
