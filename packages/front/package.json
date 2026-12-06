@@ -6,7 +6,7 @@
   "dependencies": {
     "@tanstack/react-query": "5.105.1",
     "@vk-audiopad/common": "*",
-    "@vkontakte/icons": "3.79.0",
+    "@vkontakte/icons": "3.82.0",
     "@vkontakte/vkui": "8.4.3",
     "postcss": "8.5.34",
     "react": "19.3.1",
