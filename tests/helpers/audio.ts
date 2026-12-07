@@ -7,6 +7,7 @@ export class TestAudio extends EventTarget {
   volume = 1
   currentTime = 0
   duration = 0
+  played: TimeRanges = { length: 0, start: () => 0, end: () => 0 }
   paused = true
   ended = false
   error: MediaError | null = null

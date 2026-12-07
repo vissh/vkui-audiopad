@@ -444,6 +444,7 @@ export interface AudioPlayerEndedMessage extends AudioPlayerMessage {
 
 export interface AudioPlayerErrorMessage extends AudioPlayerMessage {
   type: MessageType.AUDIO_PLAYER_ERROR
+  playedSeconds?: number
 }
 
 export interface PlayerSnapshot {

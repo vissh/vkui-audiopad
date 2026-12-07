@@ -9,6 +9,22 @@ export let audioElement = createAudio()
 export let audioPlaybackId: string | null = null
 export let audioPlaybackRequested = false
 export let audioRequestRevision = 0
+let playedSecondsBeforeSourceChange = 0
+
+export const getAudioPlayedSeconds = (): number => {
+  const played = audioElement.played
+  let seconds = playedSecondsBeforeSourceChange
+  for (let index = 0; index < played.length; index++) {
+    seconds += played.end(index) - played.start(index)
+  }
+  return seconds
+}
+
+export const replaceAudioSource = (audio: HTMLAudioElement, url: string): void => {
+  // Assigning src clears the browser's played ranges for this element.
+  if (audio === audioElement) playedSecondsBeforeSourceChange = getAudioPlayedSeconds()
+  audio.src = url
+}
 
 export const setAudioPlaybackRequested = (played: boolean): void => {
   audioPlaybackRequested = played
@@ -34,6 +50,7 @@ export const replaceAudio = (playbackId: string): HTMLAudioElement => {
   audioElement.pause()
   audioElement.removeAttribute('src')
   audioElement = createAudio()
+  playedSecondsBeforeSourceChange = 0
   audioPlaybackId = playbackId
   setAudioPlaybackRequested(true)
   listeners.forEach(listen => { listen(audioElement, playbackId) })

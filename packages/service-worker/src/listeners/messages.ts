@@ -118,7 +118,7 @@ const messageHandler = async (message: commonTypes.Message): Promise<boolean | u
       if (isCurrentPlayer(message.playbackId)) await onEnded(message.playbackId)
       break
     case commonTypes.MessageType.AUDIO_PLAYER_ERROR:
-      if (isCurrentPlayer(message.playbackId)) await onError(message.playbackId)
+      if (isCurrentPlayer(message.playbackId)) await onError(message.playbackId, message.playedSeconds)
       break
     case commonTypes.MessageType.AUDIO_PLAYER_TIMEUPDATED:
       if (isCurrentPlayer(message.playbackId)) await onTimeUpdate(message)

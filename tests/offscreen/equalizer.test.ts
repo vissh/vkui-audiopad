@@ -239,6 +239,43 @@ it('ignores the native play rejection caused by local media conversion and respe
   expect(messages.mock.calls.some(([message]) => message.type === 'audio-player-error')).toBe(false)
 })
 
+it('reports playback before and after EQ conversion without carrying it into a new attempt', async () => {
+  const browser = createChrome()
+  const audios = installAudio()
+  const messages = vi.fn()
+  browser.api.runtime.onMessage.addListener(messages)
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"offscreen-document-support":true}')))
+  const { commonUtils } = await import('@vk-audiopad/common')
+  await commonUtils.offscreenDocumentSupport()
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('media')))
+  vi.stubGlobal('AudioContext', Context)
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:local')
+  const { changeEqualizer } = await import('../../packages/offscreen/src/equalizer')
+  const { playTrack } = await import('../../packages/offscreen/src/handlers/play-track')
+  const { startListeningPlayerEvents } = await import('../../packages/offscreen/src/listeners/player-events')
+  startListeningPlayerEvents()
+  await playTrack('source.mp3', 0.5, 'first')
+  const audio = audios[1]
+  audio.currentTime = 1.5
+  audio.played = { length: 1, start: () => 0, end: () => 1.5 }
+
+  changeEqualizer(enabled)
+  await vi.waitFor(() => { expect(audio.src).toBe('blob:local') })
+  audio.dispatchEvent(new Event('loadedmetadata'))
+  audio.played = { length: 1, start: () => 1.5, end: () => 2 }
+  audio.dispatchEvent(new Event('error'))
+  await vi.waitFor(() => {
+    expect(messages).toHaveBeenCalledWith(expect.objectContaining({ type: 'audio-player-error', playbackId: 'first', playedSeconds: 2 }), expect.anything(), expect.anything())
+  })
+
+  changeEqualizer({ enabled: false })
+  await playTrack('source.mp3', 0.5, 'retry')
+  audios[2].dispatchEvent(new Event('error'))
+  await vi.waitFor(() => {
+    expect(messages).toHaveBeenCalledWith(expect.objectContaining({ type: 'audio-player-error', playbackId: 'retry', playedSeconds: 0 }), expect.anything(), expect.anything())
+  })
+})
+
 it('bounds a direct download by time while leaving native playback untouched', async () => {
   const player = await setup()
   vi.useFakeTimers()

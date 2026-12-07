@@ -16,6 +16,7 @@ export interface PlaybackOperation {
   visited: Set<string>
   attempts: number
   trackAttempts: Map<string, number>
+  retryBudgetRenewed: boolean
   playbackId: string | null
   retryPending: boolean
   failed: boolean
@@ -60,6 +61,7 @@ export const beginPlayback = (trackId: string | null, playlist: commonTypes.Play
     visited: new Set(),
     attempts: 0,
     trackAttempts: new Map(),
+    retryBudgetRenewed: false,
     playbackId: null,
     retryPending: false,
     failed: false,

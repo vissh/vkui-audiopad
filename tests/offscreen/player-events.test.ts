@@ -14,10 +14,16 @@ it('reports media errors as ERROR and natural completion as ENDED', async () => 
   replaceAudio('test-playback')
   const audio = audios[1]
   expect(audio.crossOrigin).toBeNull()
+  audio.currentTime = 23
+  audio.played = {
+    length: 2,
+    start: index => index === 0 ? 0 : 20,
+    end: index => index === 0 ? 2 : 23
+  }
   audio.dispatchEvent(new Event('error'))
   await vi.waitFor(() => { expect(browser.api.runtime.sendMessage).toHaveBeenCalledOnce() })
   expect(browser.api.runtime.sendMessage).toHaveBeenLastCalledWith({
-    target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ERROR, playbackId: 'test-playback'
+    target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ERROR, playbackId: 'test-playback', playedSeconds: 5
   })
   audio.dispatchEvent(new Event('ended'))
   await vi.waitFor(() => { expect(browser.api.runtime.sendMessage).toHaveBeenCalledTimes(2) })

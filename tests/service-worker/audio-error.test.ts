@@ -1,7 +1,26 @@
+import { commonTypes } from '@vk-audiopad/common'
 import { afterEach, expect, it, vi } from 'vitest'
 import { clearPlaybackMocks, playbackHarness, playlist, track } from '../helpers/playback'
 
-afterEach(clearPlaybackMocks)
+afterEach(() => {
+  clearPlaybackMocks()
+  vi.doUnmock('../../packages/service-worker/src/fetchers/queue-params')
+  vi.doUnmock('../../packages/service-worker/src/fetchers/start-playback')
+})
+
+const loadOnPlaying = async () => {
+  vi.doMock('../../packages/service-worker/src/fetchers/queue-params', () => ({ fetchQueueParams: vi.fn(async () => {}) }))
+  vi.doMock('../../packages/service-worker/src/fetchers/start-playback', () => ({ fetchStartPlayback: vi.fn(async () => {}) }))
+  const { onPlaying } = await import('../../packages/service-worker/src/actions/on-audio-playing')
+  return (playbackId: string) => onPlaying({
+    target: commonTypes.MessageTarget.SERVICE_WORKER,
+    type: commonTypes.MessageType.AUDIO_PLAYER_PLAYING,
+    playbackId,
+    currentTime: 0,
+    duration: 30,
+    volume: 1
+  })
+}
 
 it('waits for a retry and cancels it when the user chooses another track', async () => {
   vi.useFakeTimers()
@@ -88,21 +107,40 @@ it('cancels a pending retry on pause and reloads failed media on explicit resume
   expect(player.pause.mock.calls.map(call => call[0])).toEqual([false])
 })
 
-it('resets consecutive failures only after actual playing, not source dispatch', async () => {
+it('keeps the overall attempt limit when a source earns fresh track retries', async () => {
   vi.useFakeTimers()
   const player = await playbackHarness()
-  player.fetchTrack.mockImplementation(async (_owner, id) => id === '1_1' ? null : track(id))
-  const pending = player.playNewTrack('1_1', playlist(['1_1', '1_2']))
-  await vi.runAllTimersAsync()
-  await pending
-  vi.doMock('../../packages/service-worker/src/fetchers/queue-params', () => ({ fetchQueueParams: vi.fn(async () => {}) }))
-  vi.doMock('../../packages/service-worker/src/fetchers/start-playback', () => ({ fetchStartPlayback: vi.fn(async () => {}) }))
-  const { onPlaying } = await import('../../packages/service-worker/src/actions/on-audio-playing')
-  const { commonTypes } = await import('@vk-audiopad/common')
-  await onPlaying({ target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_PLAYING, playbackId: player.state.playbackId!, currentTime: 0, duration: 30, volume: 1 })
-  const { getPlaybackOperation } = await import('../../packages/service-worker/src/playback-operation')
-  expect([...getPlaybackOperation()!.visited]).toEqual(['1_2'])
-  expect(getPlaybackOperation()!.attempts).toBe(1)
-  vi.doUnmock('../../packages/service-worker/src/fetchers/queue-params')
-  vi.doUnmock('../../packages/service-worker/src/fetchers/start-playback')
+  await player.playNewTrack('1_1', playlist(['1_1', '1_2', '1_3', '1_4', '1_5', '1_6']))
+  const { onError } = await import('../../packages/service-worker/src/actions/on-audio-error')
+
+  for (let attempt = 1; attempt <= 15; attempt++) {
+    const pending = onError(player.state.playbackId!, attempt === 14 ? 2 : 0)
+    await vi.runAllTimersAsync()
+    await pending
+  }
+
+  expect(player.play).toHaveBeenCalledTimes(15)
+  expect(player.state).toMatchObject({ played: false, playbackRequested: false, playbackId: null })
+  expect(player.state.playbackError).not.toBeNull()
+})
+
+it.each([undefined, 0.25, 1.99])('stops retrying when each source starts playing and then fails (played seconds: %s)', async playedSeconds => {
+  vi.useFakeTimers()
+  const player = await playbackHarness()
+  await player.playNewTrack('1_1', playlist(['1_1']))
+  const onPlaying = await loadOnPlaying()
+  const { onError } = await import('../../packages/service-worker/src/actions/on-audio-error')
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const playbackId = player.state.playbackId!
+    await onPlaying(playbackId)
+    expect(player.state.played).toBe(true)
+    const pending = onError(playbackId, playedSeconds)
+    await vi.runAllTimersAsync()
+    await pending
+  }
+
+  expect(player.play).toHaveBeenCalledTimes(3)
+  expect(player.state).toMatchObject({ played: false, playbackRequested: false, playbackId: null })
+  expect(player.state.playbackError).not.toBeNull()
 })
