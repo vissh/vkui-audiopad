@@ -23,6 +23,16 @@ it('requires finite observed media times and a recognized status', () => {
   expect(isRuntimeMessage({ target: MessageTarget.SERVICE_WORKER, type: MessageType.EQUALIZER_STATUS, playbackId: null, status: 'unknown' })).toBe(false)
 })
 
+it('accepts media errors with optional finite, nonnegative played seconds', () => {
+  const message = { target: MessageTarget.SERVICE_WORKER, type: MessageType.AUDIO_PLAYER_ERROR, playbackId: 'source' }
+  expect(isRuntimeMessage(message)).toBe(true)
+  expect(isRuntimeMessage({ ...message, playedSeconds: 0 })).toBe(true)
+  expect(isRuntimeMessage({ ...message, playedSeconds: 5.25 })).toBe(true)
+  for (const playedSeconds of [-1, NaN, Infinity, '5', null]) {
+    expect(isRuntimeMessage({ ...message, playedSeconds })).toBe(false)
+  }
+})
+
 it('does not downgrade malformed request metadata to a one-way command', () => {
   const command = { target: MessageTarget.SERVICE_WORKER, type: MessageType.REPEAT }
   expect(isPlayerCommand(command)).toBe(true)

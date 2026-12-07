@@ -1,6 +1,6 @@
 import { equalizer } from '@vk-audiopad/common'
 import { commonTypes } from '@vk-audiopad/common'
-import { audioPlaybackId, audioPlaybackRequested, setAudioPlaybackRequested } from './audio-element'
+import { audioPlaybackId, audioPlaybackRequested, replaceAudioSource, setAudioPlaybackRequested } from './audio-element'
 import { sendMessage } from './send-message'
 
 interface Source {
@@ -158,7 +158,7 @@ const activate = async (): Promise<void> => {
       }
       // Connect only after replacing the cross-origin source with local media.
       setAudioPlaybackRequested(audioPlaybackRequested)
-      current.audio.src = current.blobUrl
+      replaceAudioSource(current.audio, current.blobUrl)
     }
     await connect(current)
     graphReady = true

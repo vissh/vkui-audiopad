@@ -39,7 +39,7 @@ it('detaches old audio listeners so late events cannot be attributed to a new tr
   previous.dispatchEvent(new Event('timeupdate'))
   audios[2].dispatchEvent(new Event('error'))
   await vi.waitFor(() => { expect(received).toHaveBeenCalledOnce() })
-  expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'second' })
+  expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'second', playedSeconds: 0 })
   expect(previous.paused).toBe(true)
   expect(previous.src).toBe('')
   expect(audios[2].volume).toBe(0.8)
@@ -52,7 +52,7 @@ it('reports a rejected play promise once even if the media also emits error', as
   await playTrack('first.mp3', 0.5, 'first')
   audios[1].dispatchEvent(new Event('error'))
   await vi.waitFor(() => { expect(received).toHaveBeenCalledOnce() })
-  expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'first' })
+  expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'first', playedSeconds: 0 })
 })
 
 it('ignores delayed HLS callbacks after destroying a previous player', async () => {

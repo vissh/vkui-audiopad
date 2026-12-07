@@ -5,6 +5,57 @@ import { clearPlaybackMocks, playbackHarness, playlist, track } from '../helpers
 
 afterEach(clearPlaybackMocks)
 
+it.each([true, false])('renews track retries once on media errors with offscreen=%s', async offscreen => {
+  vi.useFakeTimers()
+  document.body.replaceChildren(Object.assign(document.createElement('div'), { id: 'custom-events' }))
+  const player = await playbackHarness()
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ 'offscreen-document-support': offscreen }))))
+  const { startListeningMessages } = await import('../../packages/service-worker/src/listeners/messages')
+  const { immediateReadiness } = await import('../../packages/service-worker/src/readiness')
+  const { sendMessage } = await import('../../packages/offscreen/src/send-message')
+  await startListeningMessages(immediateReadiness, offscreen)
+  await player.playNewTrack('1_1', playlist(['1_1']))
+
+  for (const playedSeconds of [0.25, 0.25, 2, 6, 6]) {
+    const playbackId = player.state.playbackId
+    if (playbackId == null) throw new Error('Playback stopped before the next media error')
+    await sendMessage({
+      target: commonTypes.MessageTarget.SERVICE_WORKER,
+      type: commonTypes.MessageType.AUDIO_PLAYER_ERROR,
+      playbackId,
+      playedSeconds
+    })
+    await vi.runAllTimersAsync()
+  }
+
+  expect(player.play).toHaveBeenCalledTimes(5)
+  expect(player.state).toMatchObject({ played: false, playbackRequested: false, playbackId: null })
+  expect(player.state.playbackError).not.toBeNull()
+})
+
+it('advances after a track naturally ends in less than two seconds', async () => {
+  const player = await playbackHarness({ repeat: commonTypes.RepeatMode.NONE })
+  player.fetchTrack.mockResolvedValueOnce({ ...track('1_1'), duration: 1.5 })
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"offscreen-document-support":true}')))
+  const { startListeningMessages } = await import('../../packages/service-worker/src/listeners/messages')
+  const { immediateReadiness } = await import('../../packages/service-worker/src/readiness')
+  const { sendMessage } = await import('../../packages/offscreen/src/send-message')
+  await startListeningMessages(immediateReadiness, true)
+  await player.playNewTrack('1_1', playlist(['1_1', '1_2']))
+  expect(player.state.duration).toBe(1.5)
+  const playbackId = player.state.playbackId
+  if (playbackId == null) throw new Error('Short track did not load')
+
+  await sendMessage({
+    target: commonTypes.MessageTarget.SERVICE_WORKER,
+    type: commonTypes.MessageType.AUDIO_PLAYER_ENDED,
+    playbackId
+  })
+
+  await vi.waitFor(() => { expect(player.play).toHaveBeenCalledTimes(2) })
+  expect(player.state).toMatchObject({ activeTrack: { id: '1_2' }, playbackRequested: true, playbackError: null })
+})
+
 it.each([true, false])('shares toggle intent across runtime, hotkeys and background bridge with offscreen=%s', async offscreen => {
   document.body.replaceChildren(Object.assign(document.createElement('div'), { id: 'custom-events' }))
   const player = await playbackHarness({ activeTrack: track('1_1'), currentPlaylist: playlist(['1_1']), playbackId: 'media', currentTime: 12 })

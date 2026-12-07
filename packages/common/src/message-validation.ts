@@ -75,9 +75,9 @@ export const isRuntimeMessage = (value: unknown): value is Message => {
   switch (value.type) {
     case MessageType.AUDIO_PLAYER_PLAYING: return text(value.playbackId) && number(value.currentTime) && number(value.duration) && volume(value.volume)
     case MessageType.AUDIO_PLAYER_TIMEUPDATED: return text(value.playbackId) && number(value.currentTime) && number(value.duration) && typeof value.paused === 'boolean'
+    case MessageType.AUDIO_PLAYER_ERROR: return text(value.playbackId) && (value.playedSeconds === undefined || number(value.playedSeconds))
     case MessageType.AUDIO_PLAYER_PAUSE:
-    case MessageType.AUDIO_PLAYER_ENDED:
-    case MessageType.AUDIO_PLAYER_ERROR: return text(value.playbackId)
+    case MessageType.AUDIO_PLAYER_ENDED: return text(value.playbackId)
     case MessageType.CLOSE_OFFSCREEN_DOCUMENT: return text(value.documentId) && (value.playbackId === null || text(value.playbackId)) && integer(value.activityRevision)
     case MessageType.EQUALIZER_STATUS: return (value.playbackId === null || text(value.playbackId)) && typeof value.status === 'string' && ['off', 'waiting', 'loading', 'active', 'unavailable'].includes(value.status)
     default: return false

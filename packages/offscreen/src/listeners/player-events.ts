@@ -1,5 +1,5 @@
 import { commonTypes } from '@vk-audiopad/common'
-import { audioPlaybackId, listenToAudio } from '../audio-element'
+import { audioPlaybackId, getAudioPlayedSeconds, listenToAudio } from '../audio-element'
 import { sendMessage } from '../send-message'
 
 let reportedError: string | null = null
@@ -8,7 +8,12 @@ const finiteTime = (value: number): number => Number.isFinite(value) && value >=
 export const reportPlayerError = (playbackId: string): void => {
   if (audioPlaybackId !== playbackId || reportedError === playbackId) return
   reportedError = playbackId
-  void sendMessage({ target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ERROR, playbackId }).catch(() => { console.warn('Media error could not be delivered') })
+  void sendMessage({
+    target: commonTypes.MessageTarget.SERVICE_WORKER,
+    type: commonTypes.MessageType.AUDIO_PLAYER_ERROR,
+    playbackId,
+    playedSeconds: finiteTime(getAudioPlayedSeconds())
+  }).catch(() => { console.warn('Media error could not be delivered') })
 }
 
 export const startListeningPlayerEvents = (): void => {
