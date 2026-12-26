@@ -3,82 +3,465 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171221">
-  <title>VK AudioPad — музыка из ВКонтакте в Chrome и Firefox</title>
-  <meta name="description" content="Бесплатное расширение для Chrome и Firefox. Слушайте музыку, плейлисты и альбомы из ВКонтакте без рекламы и без открытой вкладки VK.">
-  <meta property="og:description" content="Бесплатное расширение для Chrome и Firefox. Слушайте музыку, плейлисты и альбомы из ВКонтакте без рекламы и без открытой вкладки VK.">
-  <meta property="og:title" content="VK AudioPad — музыка из ВКонтакте в Chrome и Firefox">
-  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#000000">
+  <title>VK Audiopad — плеер для VK Музыки без рекламы в Chrome и Firefox</title>
+  <meta name="description" content="Слушайте музыку ВКонтакте без рекламы и открытой вкладки VK. Бесплатное расширение для Chrome и Firefox с 10-полосным эквалайзером, текстами песен и горячими клавишами.">
+  <link rel="canonical" href="https://audiopad.ru/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:site_name" content="VK Audiopad">
   <meta property="og:locale" content="ru_RU">
-  <link rel="icon" type="image/png" href="./assets/audiopad-icon.png">
-  <link rel="stylesheet" href="./assets/style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://audiopad.ru/">
+  <meta property="og:title" content="VK Audiopad — VK Музыка без рекламы">
+  <meta property="og:description" content="Вкладка закрыта. Музыка играет. Слушайте плейлисты ВКонтакте в фоновом режиме с бесплатным расширением для Chrome и Firefox">
+  <meta property="og:image" content="https://audiopad.ru/assets/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="VK Audiopad — VK Музыка без рекламы. Вкладка закрыта. Музыка играет">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VK Audiopad — VK Музыка без рекламы">
+  <meta name="twitter:description" content="Вкладка закрыта. Музыка играет. Бесплатный плеер ВКонтакте для Chrome и Firefox">
+  <meta name="twitter:image" content="https://audiopad.ru/assets/share.jpg">
+  <meta name="twitter:image:alt" content="VK Audiopad — VK Музыка без рекламы. Вкладка закрыта. Музыка играет">
+  <link rel="icon" type="image/png" sizes="128x128" href="assets/audiopad-icon.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+  <link rel="apple-touch-icon" href="assets/audiopad-icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/onest-cyrillic.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/onest-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/site.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://audiopad.ru/#website",
+        "name": "VK Audiopad",
+        "url": "https://audiopad.ru/",
+        "inLanguage": "ru"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://audiopad.ru/#audiopad",
+        "name": "VK Audiopad",
+        "url": "https://audiopad.ru/",
+        "mainEntityOfPage": "https://audiopad.ru/",
+        "applicationCategory": "MultimediaApplication",
+        "applicationSubCategory": "Расширение для браузера",
+        "operatingSystem": "Windows, macOS, Linux",
+        "softwareRequirements": "Google Chrome или Mozilla Firefox",
+        "inLanguage": "ru",
+        "description": "Бесплатный плеер для VK Музыки без рекламы. Слушайте музыку ВКонтакте в фоновом режиме, переключайте треки горячими клавишами и настраивайте 10-полосный эквалайзер.",
+        "image": "https://audiopad.ru/assets/audiopad-icon.png",
+        "screenshot": [
+          "https://audiopad.ru/assets/player.webp",
+          "https://audiopad.ru/assets/screens/equalizer.webp",
+          "https://audiopad.ru/assets/screens/genres.webp",
+          "https://audiopad.ru/assets/screens/similar.webp",
+          "https://audiopad.ru/assets/screens/albums.webp",
+          "https://audiopad.ru/assets/screens/fever-333.webp",
+          "https://audiopad.ru/assets/screens/explore.webp",
+          "https://audiopad.ru/assets/screens/new.webp",
+          "https://audiopad.ru/assets/screens/light.webp"
+        ],
+        "installUrl": [
+          "https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip",
+          "https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/"
+        ],
+        "sameAs": [
+          "https://github.com/vissh/vkui-audiopad",
+          "https://vk.ru/vkaudiopad"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "RUB"
+        }
+      }
+    ]
+  }
+  </script>
 </head>
-<body>
-
-
-
-
-
-<div class="top">
-  <header class="shell header">
-    <a class="brand" href="#top" aria-label="VK AudioPad — к началу страницы"><img src="./assets/audiopad-icon.png" width="32" height="32" alt="">vk audiopad</a>
-    <nav aria-label="Разделы сайта"><a class="nav-feature" href="#features">Возможности</a><a href="#install">Установка <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></nav>
-  </header>
-  <main id="top">
-    <section class="shell hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Расширение для браузера</p>
-        <h1 id="hero-title">Музыка из ВК.<br><em>Вкладку можно закрыть.</em></h1>
-        <p class="intro">Слушайте плейлисты, любимые треки и альбомы из ВКонтакте в отдельном плеере. Бесплатно и без рекламы.</p>
-        
-<div class="actions">
-  <a class="button primary" href="https://chromewebstore.google.com/detail/vk-audiopad/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru">Установить для Chrome <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <a class="button secondary" href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/">Установить для Firefox <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-</div>
-
-        <div class="ratings" aria-label="Оценки в магазинах расширений">
-          <a class="rating" href="https://chromewebstore.google.com/detail/vk-audiopad/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru" title="По данным Интернет-магазина Chrome на 18 декабря 2026 года"><span aria-hidden="true">★</span><strong>4,7 из 5</strong><span>в Chrome</span><span class="rating-detail">40 тыс. пользователей</span></a>
-          <a class="rating" href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/" title="По данным Firefox Add-ons на 19 декабря 2026 года"><span aria-hidden="true">★</span><strong>4,8 из 5</strong><span>в Firefox</span><span class="rating-detail">46 оценок</span></a>
-        </div>
-      </div>
-      <figure class="hero-visual">
-        <svg class="waves" viewBox="0 0 700 510" preserveAspectRatio="none" fill="none" aria-hidden="true">
-          <path d="M-25 383C126 383 130 62 321 62S495 407 722 407M-25 401C126 401 130 80 321 80S495 425 722 425M-25 419C126 419 130 98 321 98S495 443 722 443M-25 437C126 437 130 116 321 116S495 461 722 461M-25 455C126 455 130 134 321 134S495 479 722 479M-25 473C126 473 130 152 321 152S495 497 722 497" stroke="currentColor" stroke-width="1.35"/>
+<body id="top">
+  <a href="#main" class="skip">К содержанию</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="0" height="0">
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M4 12h16m-7-7 7 7-7 7"/>
+    </symbol>
+    <symbol id="external" viewBox="0 0 24 24">
+      <path d="M5 19 19 5M5 5h14v14"/>
+    </symbol>
+    <symbol id="signal" viewBox="0 0 28 24">
+      <path d="M2 10v4M8 6v12M14 2v20M20 7v10M26 10v4" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 1.9a.8.8 0 0 1 .74.47l2.85 6.13 6.68.79a.82.82 0 0 1 .45 1.42l-4.95 4.59 1.3 6.6a.82.82 0 0 1-1.2.88L12 19.42l-5.87 3.36a.82.82 0 0 1-1.2-.88l1.3-6.6-4.95-4.59a.82.82 0 0 1 .45-1.42l6.68-.79 2.85-6.13A.8.8 0 0 1 12 1.9Z"/></symbol>
+    <path id="play-icon" fill="currentColor" d="M6.3 5.2c0-1.8 1.6-2.6 3.1-1.7l11 6.8a2 2 0 0 1 0 3.4l-11 6.8c-1.5.9-3.1.1-3.1-1.7Z"/>
+    <path id="pause-icon" fill="currentColor" d="M5 5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1Zm9 0a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1Z"/>
+    <symbol id="close" viewBox="0 0 24 24">
+      <path d="m5 5 14 14M19 5 5 19"/>
+    </symbol>
+  </svg>
+  <header class="shell masthead">
+    <div class="identity">
+      <a class="brand" href="#top" aria-label="VK Audiopad — к началу страницы">
+        <img src="assets/audiopad-icon.png" width="40" height="40" alt=""><span>VK Audiopad</span>
+      </a>
+      <button class="play compact" type="button" hidden aria-label="Слушать демотрек Neon Drive">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <use class="start" href="#play-icon"/>
+          <use class="pause" href="#pause-icon"/>
         </svg>
-        <div class="player-frame"><img src="./assets/player.webp" width="782" height="602" alt="Интерфейс VK AudioPad: панель плеера, список треков и подборки музыки" fetchpriority="high"></div>
-        <figcaption><span class="live-dot" aria-hidden="true"></span> Интерфейс VK AudioPad</figcaption>
-      </figure>
-    </section>
-    <section id="features" class="features" aria-labelledby="feature-title">
-      <div class="shell">
-        <p class="eyebrow section-label">Возможности</p>
-        <h2 id="feature-title">Плеер отдельно.<br>Лента отдельно.</h2>
-        <div class="feature-list">
-          <article><span class="index" aria-hidden="true">01</span><h3>Треки, плейлисты и альбомы</h3><p>Слушайте свою музыку и альбомы артистов из ВКонтакте в одном плеере.</p></article>
-          <article><span class="index" aria-hidden="true">02</span><h3>Без открытой вкладки VK</h3><p>Откройте плеер из меню расширений и не держите вкладку с соцсетью ради музыки.</p></article>
-          <article><span class="index" aria-hidden="true">03</span><h3>Бесплатно и без рекламы</h3><p>За установку не нужно платить, а реклама не прерывает прослушивание.</p></article>
+        <span lang="en">Neon Drive</span>
+      </button>
+    </div>
+    <nav id="navigation" aria-label="Навигация по сайту">
+      <a href="#screens">Интерфейс</a>
+      <a href="#features">Возможности</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <div class="utilities">
+      <a class="github" href="https://github.com/vissh/vkui-audiopad" aria-label="Исходный код на GitHub">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .7A11.6 11.6 0 0 0 8.34 23.3c.58.1.8-.26.8-.57V20.5c-3.26.7-3.94-1.38-3.94-1.38-.53-1.34-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.39.97.1-.75.4-1.26.73-1.55-2.6-.29-5.32-1.29-5.32-5.75 0-1.27.46-2.31 1.2-3.13-.12-.3-.51-1.5.12-3.1 0 0 .98-.32 3.22 1.18a11.1 11.1 0 0 1 5.83 0c2.24-1.5 3.21-1.18 3.21-1.18.64 1.6.24 2.8.12 3.1.75.82 1.2 1.86 1.2 3.13 0 4.47-2.73 5.45-5.33 5.74.42.36.79 1.07.79 2.16v3.24c0 .31.2.68.8.57A11.6 11.6 0 0 0 12 .7Z"/>
+        </svg>
+      </a>
+      <a class="install-link" href="#install">Установить <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Меню">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="shell hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#signal"/></svg>Бесплатное расширение</p>
+        <h1><span>VK Музыка</span> <span>без рекламы</span></h1>
+        <p class="motto">Вкладка закрыта. Музыка играет</p>
+        <p class="intro">Включайте свои плейлисты ВКонтакте прямо с&nbsp;панели браузера</p>
+        <div class="actions">
+          <a class="button primary" href="https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru&amp;utm_source=audiopad.ru&amp;utm_medium=referral&amp;utm_campaign=player">
+            <img src="assets/chrome.png" width="26" height="26" alt="">Установить в Chrome
+          </a>
+          <a class="button secondary" href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/">
+            <img src="assets/firefox.png" width="26" height="26" alt="">Для Firefox
+          </a>
+        </div>
+        <a class="rating" href="https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru&amp;utm_source=audiopad.ru&amp;utm_medium=referral&amp;utm_campaign=player">
+          <span class="stars" aria-hidden="true">
+            <svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg>
+          </span>
+          <strong>4,8<span class="sr-only"> из 5</span></strong>
+          <span class="dot"></span>
+          <span>40 000 пользователей<span class="sr-only"> в Chrome Web Store, данные на 26 декабря 2026 года</span></span>
+        </a>
+      </div>
+      <div class="hero-art">
+        <div class="portrait">
+          <picture>
+            <source type="image/avif" srcset="assets/listener-small.avif 760w, assets/listener.avif 1254w"
+              sizes="(max-width: 840px) 100vw, (max-width: 1480px) 51vw, 756px">
+            <img src="assets/listener.webp" width="1254" height="1254" fetchpriority="high" alt="">
+          </picture>
+          <svg class="beat" viewBox="0 0 96 66" aria-hidden="true">
+            <rect x="1" y="24" width="12" height="18" rx="6"/>
+            <rect x="21.5" y="24" width="12" height="18" rx="6"/>
+            <rect x="42" y="15.5" width="12" height="35" rx="6"/>
+            <rect x="62.5" y="1" width="12" height="64" rx="6"/>
+            <rect x="83" y="15.5" width="12" height="35" rx="6"/>
+          </svg>
+        </div>
+        <audio src="assets/neon-drive.mp3" preload="none" controls aria-label="Демотрек Neon Drive"></audio>
+        <div class="demo" hidden>
+          <button type="button" class="play" aria-label="Слушать демотрек Neon Drive">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <use class="start" href="#play-icon"/>
+              <use class="pause" href="#pause-icon"/>
+            </svg>
+          </button>
+          <div class="track">
+            <strong lang="en">Neon Drive</strong>
+            <span>Демотрек</span>
+          </div>
+          <div class="seek">
+            <svg viewBox="0 0 200 40" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="spectrum">
+                  <stop stop-color="#309aff"/>
+                  <stop offset=".48" stop-color="#9e8aff"/>
+                  <stop offset="1" stop-color="#f45fff"/>
+                </linearGradient>
+                <path id="envelope" stroke-linecap="round" stroke-width="2.4" d="M2 18v4M6 8v24M10 9v22M14 10v20M18 14v12M22 9v22M26 11v18M30 1v38M34 11v18M38 11v18M42 7v26M46 11v18M50 9v22M54 9v22M58 5v30M62 12v16M66 8v24M70 10v20M74 9v22M78 7v26M82 6v28M86 8v24M90 13v14M94 8v24M98 8v24M102 5v30M106 10v20M110 9v22M114 10v20M118 15v10M122 9v22M126 10v20M130 1v38M134 11v18M138 10v20M142 7v26M146 12v16M150 8v24M154 9v22M158 5v30M162 14v12M166 8v24M170 11v18M174 9v22M178 15v10M182 14v12M186 13v14M190 16v8M194 12v16M198 13v14"/>
+              </defs>
+              <use href="#envelope" stroke="url(#spectrum)"/>
+              <use class="elapsed" href="#envelope" stroke="white"/>
+            </svg>
+            <input aria-label="Позиция в демотреке" type="range" min="0" max="32" step="0.1" value="0" aria-valuetext="0 из 32 секунд">
+          </div>
+          <span class="timer">0:32</span>
+          <a class="tune" href="#equalizer" aria-label="Настроить эквалайзер">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 3v5m0 4v9M12 3v10m0 4v4M20 3v3m0 4v11M1.5 8h5m3 8h5m3-8h5" stroke-width="2.1"/>
+            </svg>
+          </a>
+          <span class="player-error" role="status"></span>
         </div>
       </div>
     </section>
-    <section id="install" class="shell install" aria-labelledby="install-title">
-      <div class="install-panel">
-        <div><p class="eyebrow section-label">Установка</p><h2 id="install-title">Включайте музыку</h2><p>Выберите свой браузер, установите расширение из магазина и откройте VK AudioPad в меню расширений.</p>
-<div class="actions">
-  <a class="button primary" href="https://chromewebstore.google.com/detail/vk-audiopad/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru">Установить для Chrome <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  <a class="button secondary" href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/">Установить для Firefox <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-</div>
-</div>
-        <img class="install-icon" src="./assets/audiopad-icon.png" width="128" height="128" loading="lazy" alt="">
+
+    <section class="gallery shell section" id="screens" aria-labelledby="gallery-title">
+      <div class="gallery-pin">
+        <div class="gallery-head">
+          <h2 id="gallery-title">Внутри плеера</h2>
+          <div class="gallery-controls" hidden>
+            <span class="count" aria-hidden="true">01 / 09</span>
+            <button type="button" class="round previous" aria-label="Предыдущий скриншот">
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <button type="button" class="round next" aria-label="Следующий скриншот">
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="showcase">
+          <ol class="tracklist">
+            <li>
+              <a href="assets/player.webp" data-alt="Главная с плеером, поиском музыки, VK Миксом и треками из коллекции" data-caption="Запустите VK Микс или включите любимый трек из своей коллекции">
+                <span class="num" aria-hidden="true">01</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Главная</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/equalizer.webp" data-alt="10-полосный эквалайзер в настройках звука с пресетом «Электроника»" data-caption="Настройте десять полос и сохраните свой звук для наушников или колонок">
+                <span class="num" aria-hidden="true">02</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Эквалайзер</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/genres.webp" data-alt="Персональные подборки VK Музыки и выбор жанра от поп-музыки до метала" data-caption="Выберите жанр или откройте подборку, которую VK собрал по вашему вкусу">
+                <span class="num" aria-hidden="true">03</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Подборки и жанры</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/similar.webp" data-alt="Рекомендации по треку One More Time группы Daft Punk и миксы под настроение" data-caption="Начните с одной песни и найдите треки с похожим звучанием">
+                <span class="num" aria-hidden="true">04</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Похожие треки</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/albums.webp" data-alt="Новые альбомы и подборки редакции VK Музыки с обложками" data-caption="Посмотрите, что вышло у любимых артистов и что советует редакция">
+                <span class="num" aria-hidden="true">05</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Новые альбомы</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/fever-333.webp" data-alt="Страница группы FEVER 333 с популярными песнями и релизами" data-caption="От популярных треков до новых релизов — всё об артисте на одной странице">
+                <span class="num" aria-hidden="true">06</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Страница артиста</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/explore.webp" data-alt="Рекомендации исполнителей в разделе «Обзор»" data-caption="Откройте для себя новых исполнителей в персональных рекомендациях">
+                <span class="num" aria-hidden="true">07</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Обзор</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/new.webp" data-alt="Список новых треков и плейлисты редакции" data-caption="Послушайте свежие релизы и добавьте понравившиеся песни в свою музыку">
+                <span class="num" aria-hidden="true">08</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Новинки</span>
+              </a>
+            </li>
+            <li>
+              <a href="assets/screens/light.webp" data-alt="Главная страница плеера VK Audiopad в светлой теме" data-caption="Переключайтесь между светлой и тёмной темами в настройках плеера">
+                <span class="num" aria-hidden="true">09</span>
+                <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+                <span>Светлая тема</span>
+              </a>
+            </li>
+          </ol>
+          <div class="stage">
+            <a class="shot" href="assets/player.webp" aria-label="Увеличить скриншот главной страницы">
+              <span class="screen">
+                <img src="assets/player.webp" srcset="assets/player-small.webp 650w, assets/player.webp 1300w"
+                  sizes="(max-width: 840px) 82vw, (max-width: 1480px) 47vw, 682px" width="1300" height="1000" alt="Главная с плеером, поиском музыки, VK Миксом и треками из коллекции" loading="lazy">
+              </span>
+              <span class="expand">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9V4h5M15 4h5v5M20 15v5h-5m-6 0H4v-5"/>
+                </svg>
+              </span>
+            </a>
+          </div>
+        </div>
+        <div class="gallery-foot" hidden>
+          <div class="gallery-progress" aria-hidden="true"><span></span></div>
+          <p class="gallery-caption"></p>
+          <a class="gallery-skip" href="#features">К возможностям <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <p class="sr-only" role="status"></p>
+      </div>
+      <dialog class="lightbox" aria-label="Скриншоты VK Audiopad" closedby="any">
+        <div class="viewer-bar">
+          <strong aria-live="polite"></strong>
+          <button type="button" class="round previous" aria-label="Предыдущий скриншот">
+            <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <button type="button" class="round next" aria-label="Следующий скриншот">
+            <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <form method="dialog">
+            <button class="round" aria-label="Закрыть" autofocus>
+              <svg class="icon" aria-hidden="true"><use href="#close"/></svg>
+            </button>
+          </form>
+        </div>
+        <img src="assets/player.webp" width="1300" height="1000" alt="" loading="lazy">
+      </dialog>
+    </section>
+
+    <section class="shell section features" id="features">
+      <h2>Возможности Audiopad</h2>
+      <article class="sound" id="equalizer">
+        <div class="sound-copy">
+          <h3>Ваш звук.<br> Ваши настройки</h3>
+          <p>Усильте бас или выделите вокал в&nbsp;10‑полосном эквалайзере. Выберите один из&nbsp;12&nbsp;пресетов или сохраните в&nbsp;плеере свои настройки для&nbsp;наушников и&nbsp;колонок</p>
+          <div class="listen" hidden>
+            <button type="button" class="play" aria-label="Слушать демотрек Neon Drive">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <use class="start" href="#play-icon"/>
+                <use class="pause" href="#pause-icon"/>
+              </svg>
+            </button>
+            <span>Сравните пресеты на&nbsp;треке<br><strong lang="en">Neon Drive</strong></span>
+          </div>
+        </div>
+        <div class="mixer" hidden>
+          <div class="mixer-head">
+            <label for="preset">Пресет</label>
+            <select id="preset">
+              <option value="flat">Ровный звук</option>
+              <option value="bass">Больше баса</option>
+              <option value="bass_reduce">Меньше баса</option>
+              <option value="bright">Ярче</option>
+              <option value="soft">Мягче</option>
+              <option value="vocal">Вокал</option>
+              <option value="speech">Речь</option>
+              <option value="pop">Поп</option>
+              <option value="rock">Рок</option>
+              <option value="electronic">Электроника</option>
+              <option value="jazz">Джаз</option>
+              <option value="classical">Классика</option>
+              <option value="custom" disabled>Ручная настройка</option>
+            </select>
+            <button class="reset" type="button">Сбросить</button>
+          </div>
+          <div class="bands"></div>
+        </div>
+        <img class="eq-fallback" src="assets/screens/equalizer.webp" width="1300" height="1000" loading="lazy" alt="Настройки звука с 10-полосным эквалайзером и предусилителем">
+      </article>
+
+      <div class="benefits">
+        <article>
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="1.5" y="6" width="29" height="20" rx="4"/>
+            <path d="M7 12h.5m5 0h.5m5 0h.5m5 0h.5M7 16.5h.5m5 0h.5m5 0h.5m5 0h.5M11 21h10"/>
+          </svg>
+          <h3>Горячие клавиши</h3>
+          <p>Переключайте треки, пока работаете. В&nbsp;самом плеере достаточно нажать пробел, чтобы поставить музыку на&nbsp;паузу</p>
+        </article>
+        <article>
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 7h24M3 14h12M3 21h8M26 22V12l4 1"/>
+            <ellipse cx="21.7" cy="23" rx="4.3" ry="3.6"/>
+          </svg>
+          <h3>Очередь и плейлисты</h3>
+          <p>Выберите, что заиграет дальше, переставьте треки в очереди и&nbsp;сохраните её как новый плейлист ВКонтакте</p>
+        </article>
+        <article>
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 13v6m5-12v18m5-22v26m5-19v12m5-16v20m5-13v6"/>
+          </svg>
+          <h3>Миксы и радио</h3>
+          <p>Начните с любимого трека или артиста, включите похожие песни или&nbsp;переключитесь на&nbsp;радиостанцию</p>
+        </article>
+        <article>
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 7h24M4 14h16M4 21h8m9-2-3 7m9-7-3 7"/>
+          </svg>
+          <h3>Тексты песен</h3>
+          <p>Забыли слова второго куплета? Нажмите на&nbsp;значок текста в&nbsp;плеере. Он появится, если у&nbsp;VK есть слова песни</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="shell section faq" id="faq" aria-labelledby="questions">
+      <div>
+        <h2 id="questions">Вопросы<br> и ответы</h2>
+        <a class="text-link" href="https://vk.me/vkaudiopad">Написать в поддержку <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <div class="questions">
+        <details>
+          <summary>Плеер бесплатный? Нужна ли подписка на VK Музыку?</summary>
+          <p>Установка и все функции VK Audiopad бесплатны. Плеер воспроизводит музыку без рекламных пауз между треками. Доступ к композициям зависит от вашего аккаунта и условий VK Музыки. В эфире радиостанций может звучать их собственная реклама</p>
+        </details>
+        <details>
+          <summary>Как слушать музыку ВК в фоновом режиме?</summary>
+          <p>Запустите плейлист в VK Audiopad. После этого можно закрыть и вкладку ВКонтакте, и окно плеера. Музыка продолжит играть, пока работает браузер. Чтобы выбрать другой трек, нажмите на значок расширения или воспользуйтесь горячими клавишами</p>
+        </details>
+        <details>
+          <summary>Как войти в аккаунт и зачем нужен доступ к vk.ru?</summary>
+          <p>Войдите на <a href="https://vk.ru/">vk.ru</a> в том профиле браузера, где установлено расширение. Плеер использует текущий сеанс VK для загрузки вашей музыки и плейлистов. Вводить пароль в плеере не нужно. Данные сеанса, настройки и очередь хранятся в локальном хранилище расширения</p>
+        </details>
+        <details>
+          <summary>Как изменить горячие клавиши?</summary>
+          <p>Для паузы и переключения треков можно назначить свои сочетания. В открытом плеере нажмите пробел, чтобы поставить музыку на паузу или продолжить воспроизведение</p>
+          <p>В Chrome откройте <code>chrome://extensions/shortcuts</code> и найдите VK Audiopad. В Firefox откройте страницу дополнений, нажмите на шестерёнку и выберите «Управление сочетаниями клавиш». Если команда не срабатывает, проверьте, не занята ли комбинация другим приложением</p>
+        </details>
+        <details>
+          <summary>Как включить эквалайзер для VK Микса?</summary>
+          <p>В настройках плеера откройте «Звук» и включите эквалайзер. Для обработки звука в VK Миксе разрешите дополнительный доступ к аудиосерверу <code>*.okcdn.ru</code>. Если откажетесь, Микс продолжит играть без эквалайзера</p>
+        </details>
+        <details>
+          <summary>Какие браузеры поддерживаются?</summary>
+          <p>Установите расширение на компьютере в Google Chrome из <a href="https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru&amp;utm_source=audiopad.ru&amp;utm_medium=referral&amp;utm_campaign=player">Chrome Web Store</a> или в Mozilla Firefox из <a href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/">Firefox Add-ons</a>. В мобильном Chrome расширения не поддерживаются</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="shell section install" id="install">
+      <div class="invitation">
+        <img src="assets/audiopad-icon.png" width="74" height="74" loading="lazy" alt="">
+        <h2>Включайте музыку</h2>
+        <p>Установите VK Audiopad на&nbsp;компьютер и&nbsp;войдите на&nbsp;<a href="https://vk.ru/">vk.ru</a> в&nbsp;том&nbsp;же браузере. Нажмите на&nbsp;значок расширения и&nbsp;выберите трек в&nbsp;«Моей музыке»</p>
+        <div class="actions">
+          <a class="button primary" href="https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip?hl=ru&amp;utm_source=audiopad.ru&amp;utm_medium=referral&amp;utm_campaign=player">
+            <img src="assets/chrome.png" width="26" height="26" alt="">Установить в Chrome
+          </a>
+          <a class="button secondary" href="https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/">
+            <img src="assets/firefox.png" width="26" height="26" alt="">Для Firefox
+          </a>
+        </div>
       </div>
     </section>
   </main>
-  <footer class="shell footer">
-    <a class="brand" href="#top"><img src="./assets/audiopad-icon.png" width="26" height="26" alt="">vk audiopad</a>
-    <div class="footer-links">
-      <a class="footer-link" href="https://github.com/vissh/vkui-audiopad">Исходный код на GitHub <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <a class="footer-link" href="https://vk.com/vkaudiopad">Сообщество и поддержка <svg class="arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    </div>
+  <footer class="shell">
+    <a class="brand" href="#top" aria-label="VK Audiopad — к началу страницы">
+      <img src="assets/audiopad-icon.png" width="40" height="40" alt="">VK Audiopad
+    </a>
+    <span>Независимое расширение для VK Музыки</span>
+    <a href="https://vk.ru/vkaudiopad">Сообщество ВКонтакте <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    <a href="https://github.com/vissh/vkui-audiopad">GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
   </footer>
-</div>
 </body>
 </html>

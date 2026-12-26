@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://audiopad.ru/</loc>
+    <image:image><image:loc>https://audiopad.ru/assets/player.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/equalizer.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/genres.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/similar.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/albums.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/fever-333.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/explore.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/new.webp</image:loc></image:image>
+    <image:image><image:loc>https://audiopad.ru/assets/screens/light.webp</image:loc></image:image>
+  </url>
+</urlset>
