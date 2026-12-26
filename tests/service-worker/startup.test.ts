@@ -3,14 +3,15 @@ import { commonTypes } from '@vk-audiopad/common'
 import { afterEach, expect, it, vi } from 'vitest'
 import { clearPlaybackMocks, playbackHarness, playlist, track } from '../helpers/playback'
 import { installAudio } from '../helpers/audio'
+import { installMediaSession } from '../helpers/media-session'
 import { deferred } from '../helpers/deferred'
 
 afterEach(clearPlaybackMocks)
 
-const startup = async ({ offscreen = true, exists = true, paused = false, mediaId = 'media', listen = true } = {}) => {
+const startup = async ({ offscreen = true, exists = true, paused = false, mediaId = 'media', listen = true, realTransport = false } = {}) => {
   document.body.replaceChildren(Object.assign(document.createElement('div'), { id: 'custom-events' }))
   const queue = playlist(['1_1', '1_2'])
-  const player = await playbackHarness({ activeTrack: track('1_1'), currentPlaylist: queue, audiosIds: [['1_1', ''], ['1_2', '']], playbackId: 'media', played: true, playbackRequested: true }, { realState: true })
+  const player = await playbackHarness({ activeTrack: track('1_1'), currentPlaylist: queue, audiosIds: [['1_1', ''], ['1_2', '']], playbackId: 'media', played: true, playbackRequested: true }, { realState: true, realTransport })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ 'offscreen-document-support': offscreen }))))
   player.api.runtime.getContexts.mockResolvedValue(exists ? [{ documentUrl: 'offscreen.html' }] : [])
   const audios = installAudio()
@@ -52,6 +53,69 @@ it('restores paused media and its position instead of replaying persisted intent
   expect(player.audio.play).not.toHaveBeenCalled()
 })
 
+const failRestoredSeek = async (offscreen: boolean) => {
+  vi.useFakeTimers()
+  const player = await startup({ offscreen, paused: true, realTransport: true })
+  const { session, handlers } = installMediaSession()
+  const { startMediaSession, setMediaSessionMetadata } = await import('../../packages/offscreen/src/media-session')
+  const { startListeningPlayerEvents } = await import('../../packages/offscreen/src/listeners/player-events')
+  startMediaSession()
+  startListeningPlayerEvents()
+  setMediaSessionMetadata({ title: '1_1', artist: 'Artist', artwork: '' })
+  expect(await player.gate.start()).toBe(true)
+  handlers.get('seekto')?.({ action: 'seekto', seekTime: 21 })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(player.audio.currentTime).toBe(21)
+  player.audio.dispatchEvent(new Event('error'))
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(player.fetchTrack).not.toHaveBeenCalled()
+  expect(player.snapshot()).toMatchObject({ played: false, playbackRequested: false })
+  expect(session.playbackState).toBe('none')
+  return { player, session }
+}
+
+it.each([true, false])('keeps a restored source paused after a failed system seek with offscreen=%s', async offscreen => {
+  const { player, session } = await failRestoredSeek(offscreen)
+  player.api.commands.onCommand.emit('010-play-pause')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(player.fetchTrack).toHaveBeenCalledOnce()
+  expect(session.playbackState).toBe('playing')
+  expect(player.snapshot()).toMatchObject({ played: true, playbackRequested: true })
+})
+
+it.each(['pause', 'next'])('does not let a delayed resume of a failed source override a newer %s', async command => {
+  const { player, session } = await failRestoredSeek(true)
+  const release = deferred<void>()
+  const send = player.api.runtime.sendMessage.getMockImplementation()!
+  const resume = vi.fn(async () => { await release.promise })
+  player.api.runtime.sendMessage.mockImplementation(async input => {
+    const message = input as commonTypes.Message
+    if (message.target === commonTypes.MessageTarget.OFFSCREEN && message.type === commonTypes.MessageType.PLAY_OR_PAUSE && message.played) await resume()
+    return await send(input)
+  })
+  player.api.commands.onCommand.emit('010-play-pause')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(resume).toHaveBeenCalledOnce()
+  const next = deferred<commonTypes.TrackItem>()
+  if (command === 'next') player.fetchTrack.mockReturnValueOnce(next.promise)
+  player.api.commands.onCommand.emit(command === 'pause' ? '010-play-pause' : '030-next')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(player.snapshot().playbackRequested).toBe(command === 'next')
+  release.resolve()
+  await vi.advanceTimersByTimeAsync(0)
+  next.resolve(track('1_2'))
+  await vi.advanceTimersByTimeAsync(0)
+  if (command === 'pause') {
+    expect(player.fetchTrack).not.toHaveBeenCalled()
+    expect(player.snapshot()).toMatchObject({ played: false, playbackRequested: false })
+    expect(session.playbackState).toBe('none')
+  } else {
+    expect(player.fetchTrack.mock.calls.map(call => call[1])).toEqual(['1_2'])
+    expect(player.snapshot()).toMatchObject({ played: true, activeTrack: { id: '1_2' } })
+    expect(session.metadata?.title).toBe('1_2')
+  }
+})
+
 it('preserves an existing pending source request before HLS has attached its native src', async () => {
   const player = await startup({ paused: true })
   player.audio.src = ''
@@ -71,14 +135,36 @@ it('clears stale media identity without autoplay or creating offscreen when the 
   expect(player.api.offscreen.createDocument).not.toHaveBeenCalled()
 })
 
-it('pauses mismatched media and allows an explicit retry without adopting the wrong track', async () => {
-  const player = await startup({ mediaId: 'other-media' })
+it.each([true, false])('discards mismatched media and allows explicit retry with offscreen=%s', async offscreen => {
+  const player = await startup({ offscreen, mediaId: 'other-media' })
+  const { session } = installMediaSession()
+  const { startMediaSession, setMediaSessionMetadata } = await import('../../packages/offscreen/src/media-session')
+  startMediaSession()
+  setMediaSessionMetadata({ title: 'Stale', artist: 'Artist', artwork: '' })
+  player.audio.dispatchEvent(new Event('playing'))
+  expect(session.metadata?.title).toBe('Stale')
   expect(await player.gate.start()).toBe(true)
   expect(player.audio.pause).toHaveBeenCalledOnce()
+  expect(player.audio.src).toBe('')
+  expect(session.metadata).toBeNull()
+  expect(session.playbackState).toBe('none')
+  expect(session.setPositionState.mock.calls.at(-1)).toEqual([])
   expect(player.snapshot()).toMatchObject({ playbackInitialization: 'ready', played: false, playbackRequested: false, playbackId: null, playbackError: expect.any(String) })
   await player.api.runtime.sendMessage({ target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.TOGGLE_PLAYBACK })
   await vi.waitFor(() => { expect(player.play).toHaveBeenCalledOnce() })
   expect(player.snapshot()).toMatchObject({ playbackRequested: true, playbackError: null })
+})
+
+it('does not recover a failed source after the audio owner has already retired it', async () => {
+  const player = await startup()
+  const { reportPlayerError } = await import('../../packages/offscreen/src/handlers/play-track')
+  reportPlayerError('media')
+  const { getPlayerSnapshot } = await import('../../packages/offscreen/src/player-snapshot')
+  expect(getPlayerSnapshot()).toMatchObject({ failed: true, hasSource: false })
+  expect(await player.gate.start()).toBe(true)
+  expect(player.snapshot()).toMatchObject({ played: false, playbackId: null, playbackError: expect.any(String) })
+  expect(getPlayerSnapshot()).toMatchObject({ failed: false, hasSource: false, requested: false })
+  expect(player.play).not.toHaveBeenCalled()
 })
 
 it('registers handlers before loading and uses the restored queue for a queued hotkey', async () => {
@@ -199,4 +285,96 @@ it('bounds Firefox startup when audio listeners never register', async () => {
   expect(player.snapshot()).toMatchObject({ playbackInitialization: 'failed', playbackRequested: false })
   expect(player.audio.play).not.toHaveBeenCalled()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it('recovers Chrome playback and applies mute while document discovery is stalled', async () => {
+  vi.useFakeTimers()
+  const player = await startup({ realTransport: true })
+  player.audio.volume = 0.5
+  const lookup = deferred<Array<{ documentUrl: string }>>()
+  player.api.runtime.getContexts.mockReturnValue(lookup.promise)
+  const starting = player.gate.start()
+  await vi.advanceTimersByTimeAsync(2100)
+  expect(await starting).toBe(true)
+  expect(player.snapshot()).toMatchObject({ playbackInitialization: 'ready', played: true, playbackId: 'media' })
+  const { updateVolume } = await import('../../packages/service-worker/src/offscreen/update-volume')
+  const muting = updateVolume(0)
+  await vi.advanceTimersByTimeAsync(2100)
+  await muting
+  expect(player.audio.volume).toBe(0)
+  lookup.resolve([])
+  await vi.advanceTimersByTimeAsync(0)
+  expect(player.api.offscreen.createDocument).not.toHaveBeenCalled()
+  expect(player.audio.play).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('accepts a late confirmation of an absent Chrome document without creating one', async () => {
+  vi.useFakeTimers()
+  const player = await startup({ exists: false, listen: false })
+  const lookup = deferred<Array<{ documentUrl: string }>>()
+  player.api.runtime.getContexts.mockReturnValueOnce(lookup.promise)
+  const starting = player.gate.start()
+  await vi.advanceTimersByTimeAsync(2100)
+  lookup.resolve([])
+  await vi.runAllTimersAsync()
+  expect(await starting).toBe(true)
+  expect(player.snapshot()).toMatchObject({ playbackInitialization: 'ready', played: false, playbackId: null })
+  expect(player.api.offscreen.createDocument).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it.each(['once', 'always'])('handles slow Chrome discovery (%s) at cold startup and plays the first track', async mode => {
+  vi.useFakeTimers()
+  const player = await startup({ exists: false, listen: false, realTransport: true })
+  const lookup = async () => {
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    return []
+  }
+  if (mode === 'once') player.api.runtime.getContexts.mockImplementationOnce(lookup)
+  else player.api.runtime.getContexts.mockImplementation(lookup)
+  const starting = player.gate.start()
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(await starting).toBe(true)
+  expect(player.snapshot()).toMatchObject({ playbackInitialization: 'ready', playbackId: null })
+  expect(player.api.offscreen.createDocument).not.toHaveBeenCalled()
+  const { startListeningMessages } = await import('../../packages/offscreen/src/listeners/messages')
+  const create = player.api.offscreen.createDocument.getMockImplementation()!
+  player.api.offscreen.createDocument.mockImplementationOnce(async options => {
+    await create(options)
+    player.api.runtime.getContexts.mockResolvedValue([{ documentUrl: 'offscreen.html' }])
+    startListeningMessages()
+  })
+  player.api.commands.onCommand.emit('010-play-pause')
+  await vi.advanceTimersByTimeAsync(5100)
+  expect(player.api.offscreen.createDocument).toHaveBeenCalledOnce()
+  expect((await import('../../packages/offscreen/src/audio-element')).audioElement.paused).toBe(false)
+})
+
+it('resumes when Chrome is slow to report that the paused document disappeared', async () => {
+  vi.useFakeTimers()
+  const player = await startup({ paused: true, realTransport: true })
+  expect(await player.gate.start()).toBe(true)
+  const { runtime, offscreen } = player.api
+  const source = await import('../../packages/offscreen/src/audio-element')
+  runtime.onMessage.removeListener(runtime.onMessage.addListener.mock.calls[0][0])
+  source.invalidateAudio()
+  source.audioElement.removeAttribute('src')
+  runtime.getContexts.mockImplementation(async () => {
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    return []
+  })
+  const create = offscreen.createDocument.getMockImplementation()!
+  const { startListeningMessages } = await import('../../packages/offscreen/src/listeners/messages')
+  offscreen.createDocument.mockImplementationOnce(async options => {
+    await create(options)
+    runtime.getContexts.mockResolvedValue([{ documentUrl: 'offscreen.html' }])
+    startListeningMessages()
+  })
+  player.api.commands.onCommand.emit('010-play-pause')
+  await vi.advanceTimersByTimeAsync(5500)
+  expect(offscreen.createDocument).toHaveBeenCalledOnce()
+  expect(player.fetchTrack).toHaveBeenCalledOnce()
+  expect(source.audioElement.src).toBe(track('1_1').url)
+  expect(source.audioElement.paused).toBe(false)
 })

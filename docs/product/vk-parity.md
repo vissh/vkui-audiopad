@@ -10,14 +10,14 @@ A similar icon is not evidence of matching behavior. For each changed function c
 2. Keep only endpoint, method, field names, response shape and identity comparisons. Never persist live tokens, cookies, hashes, signed URLs or complete personal responses. Synthetic fixtures retain format, not user data.
 3. Add controlled regressions for failed/late/duplicate responses. Website success does not test extension error handling.
 4. Check restoration and final library/queue state after mutation tests. Use test tracks when available and report intentional remaining changes. The current user session authorizes adding/removing tracks for these checks; this is not blanket authorization for future users.
-5. Record browser, build identity, observed behavior and gaps in testing.md. A historical observation is not a permanent VK API guarantee. Keep CI tests independent of real VK/accounts.
+5. Record browser, build identity, observed behavior and gaps in the [relevant topic report](../ai/maintenance.md#recording-test-evidence). A historical observation is not a permanent VK API guarantee. Keep CI tests independent of real VK/accounts.
 
 ## Current comparison matrix
 
 | Function | Website/extension evidence | Remaining work |
 |---|---|---|
 | Delete and restore a library track | November 4, 2026: both live round trips; muted retained row, enabled plus, explicit restoration. [ADR 0006](../decisions/0006-library-delete-restore.md). | Broader account/source/version matrix; cache invalidation across windows |
-| Play/pause, next/previous, queue, Mix | Authenticated extension smoke and offline races exist in [testing](../ai/testing.md). | Systematic side-by-side website comparison, real HLS/Firefox and isolated SW restart |
+| Play/pause, next/previous, queue, Mix | [Authenticated smoke](../ai/evidence/playback.md) and [offline races](../ai/offline-tests.md#startup-and-playback). | Systematic side-by-side website comparison, real HLS/Firefox and isolated SW restart |
 | Add track and undo a new addition | November 4: website add/delete and extension token add/delete; returned owned ID used for deletion, visible metadata retained | Duplicate-library semantics, cross-window invalidation and wider source matrix |
 | Search, catalog, artist and show-all pages | December 6: authenticated music suggestions and album hover inspected. Controlled tests cover suggestion selection, cancellation and author navigation. [VK integration](../ai/vkru-scraping.md) | Visual comparison of the built suggestion list and cover actions in both browsers; broader cache identity and pagination parity (T10) |
 | Shuffle, repeat, seek and volume | Queue tests and scoped extension smoke | Website boundary/keyboard comparison, explicit accepted end-of-queue behavior |
@@ -36,7 +36,7 @@ The website's reloaded legacy tuples distinguish PREY FOR ME/3 (lyrics marker 1,
 
 A same-day follow-up with Daft Punk's One More Time (Radio Edit) found a second valid response: lyrics.timestamps contains 90 objects with numeric begin/end, with no lyrics.text. Of these, 87 have a string line and three are interlude=true markers without a line. The original reader incorrectly rejected this successful response as a format failure. It now reads each line in returned order and maps explicit interludes to blank lines, preserving repeats/stanzas, and still renders a static reader. Text arrays take precedence if both forms exist. Empty arrays yield unavailable text; malformed lines remain format failures. The action now uses Icon24TextTtOutline to match the website's text icon.
 
-The extension intentionally uses a dedicated scrollable VKUI text reader rather than the website's player inside its lyrics modal. It preserves stanza breaks, supports selection, and has no seek/autoscroll/synchronized highlight behavior. Text loading is local UI work; background playback ownership is unchanged. Track/account changes close the reader and retire unfinished results. [Product behavior](behavior.md#track-lyrics) owns the user contract; [API regressions](../../tests/common/audio-lyrics.test.ts) and [actual Player DOM tests](../../tests/front/lyrics.test.ts) cover controlled outcomes. Browser evidence is recorded in testing.md.
+The extension intentionally uses a dedicated scrollable VKUI text reader rather than the website's player inside its lyrics modal. It preserves stanza breaks, supports selection, and has no seek/autoscroll/synchronized highlight behavior. Text loading is local UI work; background playback ownership is unchanged. Track/account changes close the reader and retire unfinished results. [Product behavior](behavior.md#track-lyrics) owns the user contract; [API regressions](../../tests/common/audio-lyrics.test.ts) and [actual Player DOM tests](../../tests/front/lyrics.test.ts) cover controlled outcomes. See the [lyrics browser results](../ai/evidence/interface.md#lyrics-reader-november-4-2026).
 
 ## Delete/restore observation: November 4, 2026
 
@@ -73,4 +73,4 @@ Scrolling the website's Explore page loaded a second batch containing charts, fu
 
 Native playlist Save sends title, description, no_discover and complete audio_ids. A no-change native edit returned response=1. Extension round trips established reversed insertion during creation and preserved ordering during edit. The editor now reverses creation's transmitted initial IDs. Temporary extension playlists were created, reopened, renamed, reordered, reduced and deleted. Description and no_discover survived read-back. The website's cover service uses a staged upload and subsequent photo-save/playlist-attachment operations at API 5.255. Extension creation with a synthetic cover, server read-back and cover removal succeeded. Token playlist following returned an owned library-copy identity. Canonical-source removal failed with error 15, after which corrected copy-ID removal succeeded. The library returned to its original five items. Extension radio follow/unfollow also succeeded and restored the initial state.
 
-[Testing](../ai/testing.md#catalog-and-playlist-parity-follow-up-november-7-2026) owns build-specific browser evidence and its limits.
+[Testing](../ai/evidence/library.md#catalog-and-playlist-parity-follow-up-november-7-2026) owns build-specific browser evidence and its limits.

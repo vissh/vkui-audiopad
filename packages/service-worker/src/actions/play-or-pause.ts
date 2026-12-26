@@ -17,6 +17,11 @@ export const onPlayed = async (played: boolean): Promise<void> => {
     cancelPlayback()
     void chrome.action.setBadgeText({ text: '' })
   }
+  if (played && pending?.controller.signal.aborted === true && pending.dispatch != null) {
+    // Pause can arrive after delivery but before the launch reply.
+    await pending.dispatch
+    if (!ownsIntent() || getPlaybackOperation() !== pending) return
+  }
   if (played && pending != null && !pending.launched) {
     await playNewTrack(pending.trackId, pending.playlist)
     return
@@ -34,6 +39,8 @@ export const onPlayed = async (played: boolean): Promise<void> => {
   const operation = getPlaybackOperation()
   const isCurrent = (): boolean => ownsIntent() && getPlaybackOperation() === operation
   if (!await commitPlayback(isCurrent, played ? { playbackRequested: true } : { playbackRequested: false, played: false })) return
-  await playOrPause(played, isCurrent)
-  if (played && isCurrent() && operation != null) await hydrateQueue(operation)
+  const outcome = await playOrPause(played, isCurrent)
+  if (!played || !isCurrent()) return
+  if (outcome === 'ignored') await reloadTrack()
+  else if (operation != null) await hydrateQueue(operation)
 }

@@ -40,9 +40,9 @@ Enforcing green CI before merge additionally requires required GitHub workflow s
 
 chrome-devtools uses --categoryExtensions for installation, reload and extension actions, and --categoryExperimentalThirdParty=true for the React tools exposed by profiling pages. -y prevents npm from waiting for first-download confirmation; --no-usage-statistics disables MCP usage collection. First launch needs the npm registry and Chrome. Users log into VK themselves in the MCP browser; another Chrome profile's cookies may not be available.
 
-For automated installation, use a build path under the client's advertised workspace roots or a stable temporary copy of the unpacked extension. Upgrade checks require the same installation path. The [browser testing guide](testing.md#chrome-smoke-with-an-authenticated-account) also describes manual installation and verification.
+For automated installation, use a build path under the client's advertised workspace roots or a stable temporary copy of the unpacked extension. Upgrade checks require the same installation path. The [browser testing guide](browser-checks.md#chrome-smoke-with-an-authenticated-account) also describes manual installation and verification.
 
-A successful build is not evidence of a browser connection. See [testing](testing.md#chrome-smoke-with-an-authenticated-account) for fresh/upgrade checks and console baseline.
+A successful build is not evidence of a browser connection. See [fresh install and upgrade](browser-checks.md#fresh-upgrade-and-bundle-identity) and the [console baseline](browser-checks.md#console-baseline).
 
 ## Built-in browser and extension tools
 
@@ -64,7 +64,7 @@ firefox-devtools pins Mozilla's **@mozilla/firefox-devtools-mcp-moz 0.10.7**, wi
 
 --auto-profile keeps a dedicated MCP profile under ~/.firefox-devtools-mcp/ so VK login can survive interactive sessions. Firefox starts visibly; login happens in that Firefox profile, independently of Chrome. Run one client against that profile at a time. The first tool call needs Firefox and may let Selenium Manager download geckodriver. --firefox-path selects a nonstandard binary; keep machine paths in local overrides, not shared repository settings. No privileged Firefox access or downloads are needed for ordinary check/test/build.
 
-After restarting MCP/the client, inspect tools/list for install_extension, list_extensions, list_privileged_contexts, evaluate_privileged_script, select_page, evaluate_script and console/network tools. Discover their actual schemas: Firefox selects a page before acting; Chrome's pageId/serviceWorkerId arguments are not interchangeable. Upstream main-branch docs can differ from the pinned npm package. See [the Firefox procedure](testing.md#firefox-smoke-through-mcp) and [tooling research](extension-tooling.md).
+After restarting MCP/the client, inspect tools/list for install_extension, list_extensions, list_privileged_contexts, evaluate_privileged_script, select_page, evaluate_script and console/network tools. Discover their actual schemas: Firefox selects a page before acting; Chrome's pageId/serviceWorkerId arguments are not interchangeable. Upstream main-branch docs can differ from the pinned npm package. See [the Firefox procedure](browser-checks.md#firefox-smoke-through-mcp) and [tooling research](extension-tooling.md).
 
 For repeatable runtime verification without VK, run npm run smoke:firefox after a full build. It uses the same .mcp.json server definition through the official SDK, overrides persistent/visible launch with a temporary headless profile, and cleans up its own session. It starts a separate instance; it does not connect to or close an interactive MCP browser. It is opt-in locally and separate from npm test; CI runs it after both builds with pinned Firefox 159.0.
 

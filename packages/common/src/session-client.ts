@@ -2,6 +2,8 @@ import { MessageTarget, MessageType, type SessionOperation, type SessionSnapshot
 import { VKApiError, readVKApiError } from './vk-api-error'
 import { withTimeout } from './with-timeout'
 
+export const TIMEOUT_MS = 15_000
+
 type SessionHandler = (operation: SessionOperation, signal: AbortSignal) => Promise<SessionSnapshot>
 let localHandler: SessionHandler | undefined
 
@@ -39,7 +41,7 @@ export const requestSession = async (operation: SessionOperation, signal?: Abort
       } finally {
         requestSignal.removeEventListener('abort', cancel)
       }
-    }, 15_000, signal)
+    }, TIMEOUT_MS, signal)
   } catch (error) {
     signal?.throwIfAborted()
     if (error instanceof VKApiError) throw error

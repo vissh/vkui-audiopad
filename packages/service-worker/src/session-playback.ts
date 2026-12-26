@@ -1,21 +1,26 @@
-import { commonTypes, commonUtils, initialState, commandClient } from '@vk-audiopad/common'
+import { initialState } from '@vk-audiopad/common'
+import { reconcilePlayer } from './initialize'
+import { requestPlayerSnapshot } from './offscreen/player-snapshot'
+import { resetExistingPlayer } from './offscreen/setup'
 import { retirePlayback } from './playback-operation'
 import { applicationState } from './state'
 
-export const retireSessionPlayback = async (signal?: AbortSignal): Promise<void> => {
+export const retireSessionPlayback = async (offscreen: boolean, signal: AbortSignal): Promise<void> => {
   retirePlayback()
-  if (applicationState.playbackId != null) {
-    const offscreen = await commonUtils.offscreenDocumentSupport()
-    const exists = !offscreen || (await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT] })).length > 0
-    if (exists) {
-      const message: commonTypes.OffscreenPlayOrPauseMessage = {
-        target: commonTypes.MessageTarget.OFFSCREEN,
-        type: commonTypes.MessageType.PLAY_OR_PAUSE,
-        played: false
-      }
-      if (!(await commandClient.requestCommand(message, !offscreen, signal)).ok) throw new Error('Session player could not be paused')
+  try {
+    // A surviving document can still present the old account after SW ownership was lost.
+    await resetExistingPlayer(offscreen, () => !signal.aborted, signal)
+    signal.throwIfAborted()
+  } catch (error) {
+    // The reset may already have reached Audio. Pending startup handles its own fresh snapshot.
+    if (applicationState.playbackInitialization === 'ready') {
+      const player = await requestPlayerSnapshot(offscreen, () => {}, { waitForReady: !offscreen })
+      await reconcilePlayer(offscreen, player, 'session-recovery')
     }
+    throw error
   }
-  signal?.throwIfAborted()
-  Object.assign(applicationState, initialState.ApplicationActiveTrack, initialState.PlaylistSystem, initialState.CurrentTime)
+  // A command may have claimed the old queue while the audio owner was resetting.
+  retirePlayback()
+  const { playbackInitialization } = applicationState
+  Object.assign(applicationState, initialState.ApplicationActiveTrack, initialState.PlaylistSystem, initialState.CurrentTime, { playbackInitialization })
 }

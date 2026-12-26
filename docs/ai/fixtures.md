@@ -29,7 +29,7 @@ Do not save a raw browser storage dump, full network response or trace containin
 
 ## Controlled async scenarios
 
-Use the existing fetch/deferred/Chrome/Audio helpers described in [testing](testing.md#automated-tests-without-vk). Explicitly complete requests/events and advance fake clocks. For cancellation, include an adapter that can return late so ownership checks are verified independently of fetch abort behavior.
+Use the existing fetch/deferred/Chrome/Audio helpers described in [testing](offline-tests.md). Explicitly complete requests/events and advance fake clocks. For cancellation, include an adapter that can return late so ownership checks are verified independently of fetch abort behavior.
 
 TrackItem and AudioTuple are not automatically safe test-log payloads: they can carry access data. Synthetic secrets may be used to test future redaction, but label them and never substitute real credentials.
 

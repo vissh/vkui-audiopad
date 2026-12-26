@@ -69,4 +69,10 @@ npm run release:package
 
 This requires Git and `zip`/`unzip` and writes only `dist/release`, replacing previous candidate files there. It checks that both generated manifests match public/manifest.js and verifies build output before packaging. Source is archived from HEAD, so use a fresh full build from that same clean checkout; the GitHub workflow enforces this sequence in a fresh runner. The local command does not create tags or publish releases and does not rerun the full checks/tests or browser smoke.
 
-The older `./to-publish.sh` Docker helper remains available, but cleans local dependencies/build output and packages the working tree separately from HEAD source. Prefer the GitHub workflow for releases from a verified revision, and `./build.sh` for normal development.
+## Docker packaging
+
+Run `./to-publish.sh` from the repository root. The full build cleans local dependencies and build output. It packages the working tree for both browsers and archives the source from HEAD. Use a clean checkout to keep them in sync.
+
+When npm is available on the host, the script checks the local toolchain before cleanup and restores native dependencies with `npm ci` after packaging. The host and Docker each [select npm](../scripts/use-project-npm.sh) from `packageManager` in package.json. A matching npm is reused. Otherwise the script installs the pinned version in a temporary directory for this run, using the npm cache when available. The first run may need registry access.
+
+The script leaves global npm and Node unchanged. Host restoration still requires a [supported Node version](../README.md#development). Without host npm, only the Docker build and packaging run.

@@ -305,15 +305,13 @@ it('rejects an oversized stream and releases its reader without replacing native
 })
 
 it.each([false, true])('starts once after preparation and respects pending pause/resume=%s without reloading', async resumed => {
-  const browser = createChrome()
+  createChrome()
   const audios = installAudio()
   Context.instances = []
   vi.stubGlobal('AudioContext', Context)
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"offscreen-document-support":true}')))
   const { commonUtils } = await import('@vk-audiopad/common')
   await commonUtils.offscreenDocumentSupport()
-  const messages = vi.fn()
-  browser.api.runtime.onMessage.addListener(messages)
   const response = deferred<Response>()
   const fetcher = vi.fn(async () => await response.promise)
   vi.stubGlobal('fetch', fetcher)
@@ -327,9 +325,8 @@ it.each([false, true])('starts once after preparation and respects pending pause
   const audio = audios.at(-1)!
   expect(audio.src).toBe('')
   expect(audio.play).not.toHaveBeenCalled()
-  playOrPause(false)
-  if (resumed) playOrPause(true)
-  expect(messages.mock.calls.some(([message]) => message.type === 'reload-track')).toBe(false)
+  expect(playOrPause(false)).toBe('handled')
+  if (resumed) expect(playOrPause(true)).toBe('handled')
   response.resolve(new Response('media'))
   await started
   expect(audio.src).toBe('blob:prepared')

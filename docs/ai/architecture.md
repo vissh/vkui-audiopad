@@ -15,7 +15,7 @@ front (popup or tab) -- commands --> service-worker -- commands --> offscreen
 
 - **Front** renders index.html through the manifest's action.default_popup; the same page can open in a tab. Closing a popup destroys that UI instance, not the audio context. Persistent UI/playback fields are restored from storage; the QueryClient and temporary atoms are recreated.
 - **Service worker** orchestrates playback, queues, playlist resolution, VK playback requests and badges. Chrome can terminate it when idle. applicationState is a mutable memory snapshot loaded through state.ts/storage.ts, not durable storage itself. Chrome registers handlers synchronously; shared readiness gates actions until storage and existing media reconcile. See [startup ownership](../decisions/0002-startup-recovery.md) for behavior and limits.
-- **Offscreen** owns Audio and hls.js. Its source-local requested state prevents late HLS startup after pause. One Audio is active at a time; changing sources replaces the element and destroys old HLS/listeners. Media events return to the SW as AUDIO_PLAYER_* messages.
+- **Offscreen** owns Audio, hls.js and the Media Session presentation/action handoff. Its source-local requested state prevents late HLS startup after pause. One Audio is active at a time; changing sources replaces the element and destroys old HLS/listeners. Media events return to the SW as AUDIO_PLAYER_* messages; system media actions also return as SW commands.
 - **Common** contains domain/protocol types, VK clients, converters and utilities. It has no independent runtime process.
 
 Catalog queries can run directly from front through common clients. Session verification/refresh and persistence have one background owner; [ADR 0009](../decisions/0009-session-owner.md) defines its validated request/reply contract. The SW is not a proxy for every VK method or catalog request.
@@ -32,9 +32,9 @@ build.sh installs the appropriate public/environment-{chrome,firefox}.json as en
 
 ## Messages
 
-[common/types.ts](../../packages/common/src/types.ts) defines MessageTarget, MessageType and discriminated ServiceWorkerMessage/OffscreenMessage unions. SW and offscreen routers use exhaustive switches with assertUnreachable. A new union member must have a receiving branch; weakening types defeats this check.
+[common/types.ts](../../packages/common/src/types.ts) defines MessageTarget, MessageType and discriminated ServiceWorkerMessage/OffscreenMessage unions. The [service worker](../../packages/service-worker/src/listeners/messages.ts) and [offscreen](../../packages/offscreen/src/listeners/messages.ts) routers use exhaustive switches with assertUnreachable. A new union member must have a receiving branch; weakening types defeats this check.
 
-Front sends through shared/lib/send-message.ts. Toggle controls send TOGGLE_PLAYBACK to SERVICE_WORKER; SW flips synchronous intent and publishes playbackRequested separately from played. Boolean PLAY_OR_PAUSE still expresses an explicit state. PLAY_TRACK and AUDIO_PLAYER_* carry playbackId, allowing obsolete events to be discarded. [ADR 0001](../decisions/0001-playback-operations.md) owns the concurrency contract.
+Front sends through shared/lib/send-message.ts. Toggle controls send TOGGLE_PLAYBACK to SERVICE_WORKER; SW flips synchronous intent and publishes playbackRequested separately from played. Boolean PLAY_OR_PAUSE still expresses an explicit state. PLAY_TRACK and AUDIO_PLAYER_* carry playbackId, allowing obsolete events to be discarded; PLAY_TRACK also carries the current Media Session metadata. [ADR 0001](../decisions/0001-playback-operations.md) owns the concurrency contract.
 
 Serialize errors across message boundaries with serialize-error. Static types are not runtime validation. Startup uses a correlated, timed snapshot exchange over both transports. [ADR 0011](../decisions/0011-runtime-command-and-storage-boundaries.md) adds runtime payload/sender checks, correlated command outcomes and safe bounded failure. Handled commands do not prove media playback; see [the state guide](state-and-messages.md).
 
@@ -52,7 +52,7 @@ React 19 runs only in front, but root devDependencies also contain @types/react 
 
 The shared InfinityContent is a typed pagination boundary: active page, explicit list scope/cursor, one automatic attempt per cursor and manual retry after failure/stall. It does not own query keys or merge responses. Page-owned account/source keys, retirement and immutable cursor-guarded merges follow [ADR 0007](../decisions/0007-query-identity-and-pagination.md). Broader token/session invalidation remains T09/T10.
 
-Offline integration adapters live under tests/helpers/. Test-only aliases resolve common to source; production continues resolving common/dist. See [testing](testing.md) for adapter limits.
+Offline integration adapters live under tests/helpers/. Test-only aliases resolve common to source; production continues resolving common/dist. See [offline tests](offline-tests.md#controlled-adapters) for adapter limits.
 
 ### UI failure boundary
 
@@ -80,6 +80,8 @@ public/manifest.js generates manifests with browser differences, extension versi
 to-publish.sh uses Docker node:<.node-version>-alpine and scripts/container-build.sh for the pinned npm, creates browser ZIPs and a git archive for Mozilla review. It still cleans local artifacts/dependencies and can package a dirty working tree against HEAD source. Release isolation is T16; use build.sh for everyday work.
 
 ## Front map
+
+Prefer VKUI components and `@vkontakte/icons`. Look up APIs through the VKUI MCP server or, when unavailable, the installed declarations and project examples. Omit the final full stop from UI messages, hints, statuses, notices and helper text. Keep punctuation between sentences, dots in domains and URLs, and user-provided text intact.
 
 | Layer | Current contents |
 |---|---|

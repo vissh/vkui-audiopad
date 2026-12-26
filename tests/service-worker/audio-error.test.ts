@@ -53,7 +53,7 @@ it.each([false, true])('retries failed media three times per track and stops aft
   expect(new Set(player.play.mock.calls.map(call => call[2])).size).toBe(15)
   expect(player.state).toMatchObject({ played: false, playbackRequested: false, playbackId: null })
   expect(player.state.playbackError).toContain('5 треков подряд')
-  expect(player.pause).toHaveBeenCalled()
+  expect(player.reset).toHaveBeenCalledOnce()
   await vi.advanceTimersByTimeAsync(60_000)
   expect(player.play).toHaveBeenCalledTimes(15)
 })

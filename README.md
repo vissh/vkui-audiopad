@@ -36,9 +36,9 @@ npm run verify:build
 
 Run all commands from the repository root. `npm ci` installs the committed lockfile; use `npm install` only when intentionally changing dependencies. `npm run doctor` checks runtime versions, workspace links and scripts, installed tools, direct workspace dependencies and all shared MCP settings. It runs automatically as part of `check`.
 
-`npm test` runs offline tests for common, extension contexts, React state and tooling. Tests can run immediately after `npm ci`, before building common. Unexpected fetch calls fail the suite. `npm run check` includes test typechecking, tooling lint and `docs:check` for local documentation references/commands; see [test harness instructions](./docs/ai/testing.md#automated-tests-without-vk).
+`npm test` runs offline tests for common, extension contexts, React state and tooling. Tests can run immediately after `npm ci`, before building common. Unexpected fetch calls fail the suite. `npm run check` includes test typechecking, tooling lint and `docs:check` for local documentation references/commands; see [test harness instructions](./docs/ai/offline-tests.md).
 
-`npm run smoke:firefox` runs an isolated headless Firefox runtime probe after the full build, without VK login. CI runs the same command; authenticated music and actual-popup checks remain separate. See [Firefox testing](./docs/ai/testing.md#firefox-smoke-through-mcp).
+`npm run smoke:firefox` runs an isolated headless Firefox runtime probe after the full build, without VK login. CI runs the same command; authenticated music and actual-popup checks remain separate. See [Firefox testing](./docs/ai/browser-checks.md#firefox-smoke-through-mcp).
 
 The extension is built into `dist/chrome_extension` and `dist/firefox_extension`. In Chrome, open `chrome://extensions`, enable Developer mode and load the unpacked Chrome directory. In Firefox, open `about:debugging`, choose This Firefox and load the Firefox manifest as a temporary add-on. Live VK checks require an authenticated VK session; see [testing instructions](./docs/ai/testing.md).
 
@@ -48,7 +48,7 @@ The extension is built into `dist/chrome_extension` and `dist/firefox_extension`
 
 Use **Actions → Release extension → Run workflow** on GitHub and enter the next version. The workflow prepares the version commit, checks/tests and builds it, then pushes the verified commit to master together with its tag and attaches Chrome, Firefox and matching source ZIPs, metadata and checksums to a GitHub Release (draft by default). Store uploads remain manual. See the [release runbook](./docs/releases.md) for one-time setup, branch policy, downloads and retries.
 
-For a clean Git checkout after checks/tests and a full build, `npm run release:package` writes the same asset set to `dist/release` without publishing. The older `./to-publish.sh` Docker helper cleans local dependencies/build output; prefer the workflow for release candidates and `./build.sh` for normal development.
+For a clean Git checkout after checks/tests and a full build, `npm run release:package` writes the same asset set to `dist/release` without publishing. The [Docker helper](./docs/releases.md#docker-packaging) `./to-publish.sh` cleans local dependencies and build output and selects the project's npm version for the run. Prefer the workflow for release candidates and `./build.sh` for normal development.
 
 ## UI debugging and performance
 

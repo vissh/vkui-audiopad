@@ -1,6 +1,6 @@
 # ADR 0004: queue mutations, loaded metadata and hydration
 
-Status: accepted; pure rules, controlled races and actual editor behavior are tested. Scoped Chrome observations are in testing.md.
+Status: accepted; pure rules, controlled races and actual editor behavior are tested. Scoped Chrome observations are in the [dated results](../ai/evidence/playback.md#queue-follow-up-november-34-2026).
 
 ## Problem
 
@@ -45,4 +45,4 @@ The page owns a temporary draft and action list in one state update. Apply sends
 
 ## Evidence
 
-[Queue actions](../../tests/service-worker/queue-actions.test.ts) first reproduced five defects, then cover rapid writes, delayed URL/hydration, edit transfer, pause/resume, failed writes, paging, stale drafts and shuffle transitions. [Pure rules](../../tests/service-worker/queue.test.ts) cover visible/full distinctions, anchors, invalid indices, membership/order/selection and immutability. [Actual editor handlers](../../tests/front/queue-editor.test.ts) cover apply/cancel-by-update, rapid draft edits and page commands; child drag controls are adapters there. [Atom observers](../../tests/front/atom.test.ts) cover same-length reorder snapshots. Live native drag/apply and other Chrome scenarios are recorded separately in testing.md.
+[Queue actions](../../tests/service-worker/queue-actions.test.ts) first reproduced five defects, then cover rapid writes, delayed URL/hydration, edit transfer, pause/resume, failed writes, paging, stale drafts and shuffle transitions. [Pure rules](../../tests/service-worker/queue.test.ts) cover visible/full distinctions, anchors, invalid indices, membership/order/selection and immutability. [Actual editor handlers](../../tests/front/queue-editor.test.ts) cover apply/cancel-by-update, rapid draft edits and page commands; child drag controls are adapters there. [Atom observers](../../tests/front/atom.test.ts) cover same-length reorder snapshots. Live native drag/apply and other Chrome scenarios are recorded separately in the [dated results](../ai/evidence/playback.md#queue-follow-up-november-34-2026).

@@ -10,7 +10,9 @@ Builds and static checks do not establish that prose is up to date or that relea
 | docs/README.md and product/behavior.md | Onboarding/navigation and current user scenarios. Update when entry points, behavior or evidence changes. |
 | ai/architecture.md and ai/state-and-messages.md | Runtime boundaries, storage ownership and command lifecycle. Update in the same PR as affected code. |
 | ai/ui-debugging.md | React MCP setup, profiling comparisons, UI modality diagnosis and production restoration. Update with tooling and UI-debugging behavior. |
-| ai/testing.md | Test harness, browser procedure, console baseline and dated live evidence. Preserve evidence scope/date. |
+| [Task map](agent-workflow.md#routes-for-common-changes) | Link each change to its owner and verification scenario. Keep onboarding and AGENTS focused on shared rules and entry points. |
+| [Testing](testing.md) | Link to [offline tests](offline-tests.md), [browser setup and diagnostics](browser-checks.md) and [manual scenarios](manual-checks.md). Maintain repeatable steps in those guides. |
+| [Dated evidence](testing.md#dated-evidence) | Keep build-specific observations and limitations in the relevant topic under `ai/evidence/`. |
 | decisions/ | Design rationale/constraints; link rather than copying budgets and invariants into every guide. |
 | ai/readiness-review.md / ai/development-roadmap.md | Historical baseline / current implementation status. Preserve R/T IDs and audit evidence; update progress in the roadmap. |
 | .agents/skills/{feature-sliced-design,chrome-extensions,modern-web-guidance} + skills-lock.json | Vendored FSD and official GoogleChrome skills/reference files. Monthly Update agent skills action opens a PR for all lock-tracked snapshots; manual update: npx skills update -y -p. Never edit upstream snapshots/hashes by hand. See [shared setup](extension-tooling.md#shared-skill-setup). |
@@ -26,6 +28,13 @@ Project-authored documentation and agent instructions use English only. Actual U
 
 Maintain one owning document per contract. Other documents should give a short route and link. Keep current behavior, proposals and historical findings distinct. On renaming a heading/file, update incoming links and verify anchors; language changes must preserve task IDs, evidence, commands and compatibility limits.
 
+## Recording test evidence
+
+1. Put repeatable steps and expected results in the relevant procedure. Put observed results in the matching [topic report](testing.md#dated-evidence) under a dated heading. Retain the scope of older results when a later build changes behavior.
+2. Include the build or revision, browser, profile type, test data source, actions, outcome and remaining gaps. Distinguish simulated inputs, a real extension tab, a toolbar popup and OS controls. Follow the [fixture policy](fixtures.md) for sensitive data.
+3. Link directly to the dated heading from any claim that depends on that run. Add a topic to the index only when existing reports do not fit. Keep the short checklist free of run logs.
+4. Follow the affected route from the [project guide](../README.md) or [agent rules](../../AGENTS.md) to its contract and check. Run [documentation validation](#documentation-validation) after moving sections.
+
 ## CI
 
 CI runs on master pushes and PRs: Node from .node-version -> npm from packageManager -> npm ci -> npm run check -> npm test -> full build -> verify:build -> isolated Firefox runtime smoke (Firefox 159.0 installed by setup-firefox). The browser smoke uses a fresh headless profile and a probe-only build copy, without VK login; npm test remains the offline suite. It also checks public registry URLs and audits critical advisories. Update the explicit Firefox pin in ci.yml when changing the tested browser baseline and repeat the smoke; this is not the extension minimum-version declaration. Blocking merges on red CI requires required statuses configured in GitHub; the workflow does not set that policy.
@@ -40,7 +49,7 @@ Release extension runs only through workflow_dispatch on master, with a new vers
 - `node scripts/doctor.mjs --runtime-only` works before node_modules and runs during preinstall. Unsupported versions fail with an actionable message.
 - Doctor additionally checks binaries, workspace links/required scripts, direct root/workspace dependencies using npm ls --workspaces --include-workspace-root --depth=0, frontend VKUI_VERSION and all MCP client settings. It uses no network, starts no MCP and rewrites no configs.
 - Doctor does not validate every transitive peer range. eslint-plugin-react declares ESLint support through 9 and currently works with 10 via existing @eslint/compat; npm ls --all separately exposes that limitation.
-- CI/Docker install the pinned npm. Docker may use temporary /tmp/vk-audiopad-toolchain without changing host npm.
+- CI installs the pinned npm. For Docker packaging, the [host and container](../releases.md#docker-packaging) select the same npm version independently.
 - npm ci reproduces the lockfile; npm install is for dependency changes. CI does not run mcp:sync because regeneration would hide drift. The read-only check is npm run mcp:check.
 
 Do not commit private registry URLs. Root .npmrc selects the public registry; CI rejects nonpublic resolved entries. allowScripts retains esbuild's intentional install permission; do not allow all scripts to get past installation. Fix failures introduced by a change instead of disabling checks.

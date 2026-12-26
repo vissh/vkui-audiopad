@@ -27,3 +27,20 @@ it.each([false, true])('bounds a missing reply and cleans background listeners w
   if (background) expect(removed.mock.calls).toEqual(added.mock.calls)
   expect(vi.getTimerCount()).toBe(0)
 })
+
+it('uses the shorter player acknowledgement deadline for both delivery and the reply', async () => {
+  vi.useFakeTimers()
+  const browser = createChrome()
+  const { commandClient, commonTypes } = await import('@vk-audiopad/common')
+  browser.api.runtime.sendMessage.mockImplementationOnce(async () => await new Promise(() => {}))
+  const start = Date.now()
+  const reply = commandClient.requestCommand({
+    target: commonTypes.MessageTarget.OFFSCREEN,
+    type: commonTypes.MessageType.RESET_PLAYER
+  }, false, undefined, 2000)
+  expect(browser.api.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ expiresAt: start + 2000 }))
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(await reply).toMatchObject({ ok: false })
+  expect(browser.api.runtime.sendMessage).toHaveBeenCalledOnce()
+  expect(vi.getTimerCount()).toBe(0)
+})

@@ -7,6 +7,12 @@ firefox_extension_filename="vk-audiopad-firefox.zip"
 source_code_filename="vk-audiopad-source-code.zip"
 node_version=$(cat .node-version)
 
+# Verify the host restore toolchain before deleting any existing output.
+if command -v npm > /dev/null 2>&1; then
+  . ./scripts/use-project-npm.sh
+  node scripts/doctor.mjs --runtime-only
+fi
+
 if [ "$#" -eq 0 ]; then
   # Kill a leftover build container first: it may still be writing
   # into this directory and would break the cleanup (and the name is taken).
@@ -33,5 +39,5 @@ git archive -o dist/$source_code_filename HEAD
 # `npm run check` / `npm test` keep working locally afterwards.
 if command -v npm > /dev/null 2>&1; then
   echo 'Restoring host-native node_modules...'
-  npm install --no-fund --no-audit
+  npm ci --no-fund --no-audit
 fi

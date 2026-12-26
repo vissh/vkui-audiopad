@@ -22,6 +22,7 @@ export interface PlaybackOperation {
   failed: boolean
   loading: boolean
   launched: boolean
+  dispatch?: Promise<boolean>
   hydrating: boolean
   revision: number
   queueEdits: QueueEdit[]
