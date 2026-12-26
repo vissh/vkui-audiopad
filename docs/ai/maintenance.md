@@ -49,7 +49,7 @@ Release extension runs only through workflow_dispatch on master, with a new vers
 - `node scripts/doctor.mjs --runtime-only` works before node_modules and runs during preinstall. Unsupported versions fail with an actionable message.
 - Doctor additionally checks binaries, workspace links/required scripts, direct root/workspace dependencies using npm ls --workspaces --include-workspace-root --depth=0, frontend VKUI_VERSION and all MCP client settings. It uses no network, starts no MCP and rewrites no configs.
 - Doctor does not validate every transitive peer range. eslint-plugin-react declares ESLint support through 9 and currently works with 10 via existing @eslint/compat; npm ls --all separately exposes that limitation.
-- CI/Docker install the pinned npm. Docker may use temporary /tmp/vk-audiopad-toolchain without changing host npm.
+- CI installs the pinned npm. For Docker packaging, the [host and container](../releases.md#docker-packaging) select the same npm version independently.
 - npm ci reproduces the lockfile; npm install is for dependency changes. CI does not run mcp:sync because regeneration would hide drift. The read-only check is npm run mcp:check.
 
 Do not commit private registry URLs. Root .npmrc selects the public registry; CI rejects nonpublic resolved entries. allowScripts retains esbuild's intentional install permission; do not allow all scripts to get past installation. Fix failures introduced by a change instead of disabling checks.
