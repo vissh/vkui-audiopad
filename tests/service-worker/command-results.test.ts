@@ -107,3 +107,27 @@ it('finishes a command safely if the initiating popup closes before its reply', 
   await vi.waitFor(() => { expect(closed).toHaveBeenCalledOnce() })
   expect(page.snapshot().repeat).toBe(1)
 })
+
+it('releases the state writer if the final account check times out', async () => {
+  vi.useFakeTimers()
+  const page = await setup()
+  page.loaded.resolve()
+  await page.starting
+  const storage = page.api.storage.local
+  const get = storage.get.getMockImplementation()!
+  const release = deferred<void>()
+  storage.get.mockImplementationOnce(get).mockImplementationOnce(async keys => {
+    await release.promise
+    return await get(keys)
+  })
+  const repeat = { target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.REPEAT } as const
+  const expired = page.commandClient.requestCommand(repeat)
+  await vi.advanceTimersByTimeAsync(30_001)
+  expect(await expired).toMatchObject({ ok: false })
+  const next = page.commandClient.requestCommand(repeat)
+  await vi.advanceTimersByTimeAsync(30_001)
+  expect(await next).toMatchObject({ ok: true })
+  release.resolve()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(page.snapshot().repeat).toBe(1)
+})

@@ -1,6 +1,7 @@
 import { commonUtils, sessionClient, vkApiClient, commonTypes, messageValidation } from '@vk-audiopad/common'
 import { serializeError } from 'serialize-error'
 import { serializeStateWrite } from './state-writer'
+import { trackSessionChange } from './readiness'
 import { retireSessionPlayback } from './session-playback'
 
 type Snapshot = commonTypes.SessionSnapshot
@@ -33,17 +34,20 @@ export const createSessionOwner = (retire: (signal: AbortSignal) => Promise<void
     return current
   }
   const write = async (identity: Identity, token: commonTypes.WebToken, verified: boolean, signal: AbortSignal): Promise<Snapshot> => {
+    const unauthorized = token.error?.type === 'unauthorized'
+    const nextUser = unauthorized ? '' : token.userId
+    const changed = identity.userId !== nextUser
+    let retired = false
     const result = writing.then(async () => await serializeStateWrite(async () => {
-      const current = await assert(identity, signal)
-      const unauthorized = token.error?.type === 'unauthorized'
-      const nextUser = unauthorized ? '' : token.userId
-      const changed = current.identity.userId !== nextUser
+      // Release the writer on cancellation even when storage ignores the read deadline.
+      const current = await commonUtils.withTimeout(async readSignal => await assert(identity, readSignal), sessionClient.TIMEOUT_MS, signal)
       if (changed && !verified) throw new vkApiClient.VKApiError('session-changed')
       const epoch = changed ? crypto.randomUUID() : current.identity.epoch
       if (unauthorized || changed) {
         await retire(signal)
+        retired = true
         signal.throwIfAborted()
-        await commonUtils.clearStorage(['sessionEpoch'])
+        await commonUtils.clearStorage(['sessionEpoch', 'playbackInitialization'])
         signal.throwIfAborted()
       }
       if (unauthorized) {
@@ -61,9 +65,12 @@ export const createSessionOwner = (retire: (signal: AbortSignal) => Promise<void
       return { identity: { epoch, userId: nextUser }, token }
     }))
     writing = result.catch(() => {})
+    // Cancellation after cleanup cannot restore the previous account's commands.
+    if (unauthorized || changed) trackSessionChange(writing.then(() => retired))
     try { return await result } catch (error) {
       signal.throwIfAborted()
       if (error instanceof vkApiClient.VKApiError) throw error
+      if (error instanceof DOMException && error.name === 'TimeoutError') throw new vkApiClient.VKApiError('timeout')
       throw new vkApiClient.VKApiError('unavailable', { operation: 'session', stage: 'storage' })
     }
   }
@@ -81,7 +88,7 @@ export const createSessionOwner = (retire: (signal: AbortSignal) => Promise<void
         if (verified && !await vkApiClient.checkProfile(token, signal)) return await write(identity, vkApiClient.UnauthorizedWebToken, true, signal)
       }
       return await write(identity, token, verified, signal)
-    }, 15_000, controller.signal).finally(() => {
+    }, sessionClient.TIMEOUT_MS, controller.signal).finally(() => {
       if (verification === flight) verification = undefined
       if (refresh === flight) refresh = undefined
     })
@@ -144,7 +151,7 @@ export const createSessionOwner = (retire: (signal: AbortSignal) => Promise<void
       if (!sameIdentity(current.identity, result.identity)) throw new vkApiClient.VKApiError('session-changed')
       await assert(result.identity, signal)
       return { identity: result.identity, token: result.token }
-    }, 15_000, callerSignal)
+    }, sessionClient.TIMEOUT_MS, callerSignal)
   }
 }
 
@@ -157,8 +164,8 @@ const validOperation = (operation: unknown): operation is commonTypes.SessionOpe
   return false
 }
 
-export const startSessionService = (): void => {
-  const owner = createSessionOwner(retireSessionPlayback)
+export const startSessionService = (offscreen = true): void => {
+  const owner = createSessionOwner(signal => retireSessionPlayback(offscreen, signal))
   sessionClient.setLocalSessionHandler(owner.request)
   const pending = new Map<string, { controller: AbortController, sender: string }>()
   chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse): boolean | undefined => {

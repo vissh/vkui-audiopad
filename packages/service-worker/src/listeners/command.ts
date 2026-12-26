@@ -5,7 +5,7 @@ import { togglePlayback } from '../actions/play-or-pause'
 import { type Readiness } from '../readiness'
 
 export const startListeningCommandEvents = (readiness: Readiness): void => {
-  chrome.commands.onCommand.addListener((command: string) => { readiness.run(async () => { await commandHandler(command) }) })
+  chrome.commands.onCommand.addListener((command: string) => { readiness.runPlayback(() => commandHandler(command)) })
 }
 
 const commandHandler = async (command: string): Promise<void> => {

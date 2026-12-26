@@ -12,6 +12,14 @@ export class TestAudio extends EventTarget {
   ended = false
   error: MediaError | null = null
   readyState = 4
+  load = vi.fn(() => {
+    if (this.src === '') {
+      this.readyState = 0
+      this.duration = NaN
+      this.currentTime = 0
+    }
+  })
+
   play = vi.fn(async () => {
     this.paused = false
     this.dispatchEvent(new Event('playing'))

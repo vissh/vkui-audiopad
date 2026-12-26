@@ -8,6 +8,7 @@ const createAudio = (): HTMLAudioElement => {
 export let audioElement = createAudio()
 export let audioPlaybackId: string | null = null
 export let audioPlaybackRequested = false
+export let audioPlaybackFailed = false
 export let audioRequestRevision = 0
 let playedSecondsBeforeSourceChange = 0
 
@@ -27,11 +28,12 @@ export const replaceAudioSource = (audio: HTMLAudioElement, url: string): void =
 }
 
 export const setAudioPlaybackRequested = (played: boolean): void => {
-  audioPlaybackRequested = played
+  audioPlaybackRequested = played && !audioPlaybackFailed
   audioRequestRevision++
 }
 
-export const invalidateAudio = (): void => {
+export const invalidateAudio = (failed = false): void => {
+  audioPlaybackFailed = failed
   audioPlaybackId = null
   setAudioPlaybackRequested(false)
 }
@@ -52,6 +54,7 @@ export const replaceAudio = (playbackId: string): HTMLAudioElement => {
   audioElement = createAudio()
   playedSecondsBeforeSourceChange = 0
   audioPlaybackId = playbackId
+  audioPlaybackFailed = false
   setAudioPlaybackRequested(true)
   listeners.forEach(listen => { listen(audioElement, playbackId) })
   return audioElement

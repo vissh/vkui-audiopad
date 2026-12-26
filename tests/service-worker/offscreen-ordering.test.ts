@@ -123,3 +123,26 @@ it.each([true, false])('rechecks playback ownership and settings after the permi
   await next
   expect(browser.api.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ playbackId: 'new', equalizerMixAccess: false, equalizer: expect.objectContaining({ enabled: true }) }))
 })
+
+it('starts muted without Mix access when the permission check times out and ignores a late grant', async () => {
+  vi.useFakeTimers()
+  const browser = createChrome()
+  answerPlayerCommands(browser)
+  answerSnapshots(browser)
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{"offscreen-document-support":true}')))
+  const permission = deferred<boolean>()
+  browser.api.permissions.contains.mockReturnValueOnce(permission.promise)
+  const { playTrack } = await import('../../packages/service-worker/src/offscreen/play-track')
+  let volume = 0.5
+  const pending = playTrack('https://vd123.okcdn.ru/source.mp3', () => volume, 'source', () => true)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(browser.api.permissions.contains).toHaveBeenCalledOnce()
+  volume = 0
+  await vi.advanceTimersByTimeAsync(2000)
+  await pending
+  permission.resolve(true)
+  await vi.advanceTimersByTimeAsync(0)
+  const commands = browser.api.runtime.sendMessage.mock.calls.filter(([message]) => (message as { type: string }).type === 'play-track')
+  expect(commands).toEqual([[expect.objectContaining({ playbackId: 'source', equalizerMixAccess: false, volume: 0 })]])
+  expect(vi.getTimerCount()).toBe(0)
+})

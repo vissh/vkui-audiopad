@@ -26,3 +26,22 @@ it('allows a new creation attempt after a rejected request', async () => {
   await expect(setupOffscreenDocument()).resolves.toBeUndefined()
   expect(browser.api.offscreen.createDocument).toHaveBeenCalledTimes(2)
 })
+
+it('does not create a document on an inconclusive lookup or a late empty response', async () => {
+  vi.useFakeTimers()
+  const browser = createChrome()
+  const lookup = deferred<Array<{ documentUrl: string }>>()
+  browser.api.runtime.getContexts.mockReturnValueOnce(lookup.promise)
+  const { setupOffscreenDocument } = await import('../../packages/service-worker/src/offscreen/setup')
+  const deliver = vi.fn()
+  const pending = expect(setupOffscreenDocument(() => true, deliver)).rejects.toThrow('Player snapshot unavailable')
+  await vi.runAllTimersAsync()
+  await pending
+  lookup.resolve([])
+  await vi.advanceTimersByTimeAsync(0)
+  expect(browser.api.offscreen.createDocument).not.toHaveBeenCalled()
+  expect(deliver).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+  await setupOffscreenDocument()
+  expect(browser.api.offscreen.createDocument).toHaveBeenCalledOnce()
+})

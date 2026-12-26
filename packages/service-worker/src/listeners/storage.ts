@@ -10,13 +10,14 @@ import { type Readiness } from '../readiness'
 
 export const startListeningStorageEvents = (readiness: Readiness): void => {
   storage.durationMode.listen(value => { readiness.run(() => { onDurationMode(value) }) })
-  storage.volume.listen((value) => { readiness.run(async () => { await updateVolume(value ?? 0) }) })
-  storage.equalizer.listen((value) => { readiness.run(async () => { await updateEqualizer(value) }) })
-  storage.shuffle.listen((shuffle) => { readiness.run(async () => { await onShuffle(shuffle) }) })
-  storage.castToStatus.listen((castToStatus) => { readiness.run(async () => { await onBroadcast(castToStatus ?? false) }) })
+  storage.volume.listen(value => { readiness.runAudioSetting(() => updateVolume(value ?? 0)) })
+  storage.equalizer.listen(value => { readiness.runAudioSetting(() => updateEqualizer(value)) })
+  storage.shuffle.listen(shuffle => { readiness.runPlayback(() => onShuffle(shuffle)) })
+  storage.castToStatus.listen(enabled => { readiness.runPlayback(() => onBroadcast(enabled ?? false)) })
   storage.activeTrack.listen((activeTrack) => {
-    readiness.run(async () => {
-      if (applicationState.castToStatus && activeTrack != null) await onBroadcast(true, activeTrack)
+    if (activeTrack == null) return
+    readiness.runPlayback(async () => {
+      if (applicationState.castToStatus && applicationState.activeTrack?.id === activeTrack.id) await onBroadcast(true, activeTrack)
     })
   })
 }

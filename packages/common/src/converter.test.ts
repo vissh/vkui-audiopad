@@ -45,7 +45,16 @@ describe('toTrackItem', () => {
     expect(track.accessKey).toBe('access_key')
     expect(track.trackCode).toBe('track_code')
     expect(track.image).toBe('https://cdn.vk.ru/cover.jpg')
+    expect(track.artwork).toBe('https://cdn.vk.ru/cover@2x.jpg')
     expect(track.url).toBe('')
+  })
+
+  it('keeps commas in the thumbnail URL and ignores a malformed second cover', () => {
+    const tuple = createTrackTuple()
+    tuple[AudioTupleIndex.COVER_URL] = 'https://cdn.vk.ru/cover.jpg?crop=10,20,https://bad host/'
+    const track = toTrackItem(tuple)
+    expect(track.image).toBe('https://cdn.vk.ru/cover.jpg?crop=10,20')
+    expect(track.artwork).toBeUndefined()
   })
 
   it('takes url from tuple only for radio playlists', () => {
@@ -114,6 +123,17 @@ describe('toTrackItemFromAPIResponse', () => {
     expect(track.id).toBe('1_2')
   })
 
+  it.each<{ thumb: JSONValue, image: string }>([
+    { thumb: { photo_300: 'https://img.invalid/large.jpg' }, image: 'https://img.invalid/large.jpg' },
+    { thumb: { photo_68: 'https://img.invalid/small.jpg', photo_300: 'https://bad host/' }, image: 'https://img.invalid/small.jpg' },
+    { thumb: null, image: '' }
+  ])('uses a single valid cover without duplicating it, case %#', ({ thumb, image }) => {
+    const raw = { owner_id: 1, id: 2, access_key: '', url: '', thumb, artist: 'Artist', title: 'Mix', duration: 1, track_code: '' }
+    const track = toTrackItemFromAPIResponse({ response: [raw] })
+    expect(track.image).toBe(image)
+    expect(track.artwork).toBeUndefined()
+  })
+
   it.each([true, false, undefined])('preserves token API lyrics availability %s', hasLyrics => {
     const raw = {
       owner_id: 1,
@@ -138,7 +158,7 @@ describe('toTrackItemFromAPIResponse', () => {
         id: 2,
         access_key: 'ak',
         url: 'https://audio.vk.ru/api-track.mp3',
-        thumb: { photo_68: 'https://cdn.vk.ru/thumb.jpg' },
+        thumb: { photo_68: 'https://cdn.vk.ru/thumb.jpg', photo_300: 'https://cdn.vk.ru/large.jpg' },
         artist: 'API Artist',
         main_artists: [{ id: '3', name: 'API Artist' }],
         featured_artists: [],
@@ -153,6 +173,7 @@ describe('toTrackItemFromAPIResponse', () => {
     expect(track.accessKey).toBe('ak')
     expect(track.url).toBe('https://audio.vk.ru/api-track.mp3')
     expect(track.image).toBe('https://cdn.vk.ru/thumb.jpg')
+    expect(track.artwork).toBe('https://cdn.vk.ru/large.jpg')
     expect(track.mainArtists).toEqual([{ id: '3', name: 'API Artist' }])
     expect(track.duration).toBe(42)
     expect(track.flags).toBe(TrackFlagBit.CAN_ADD)

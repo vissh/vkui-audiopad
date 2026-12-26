@@ -8,9 +8,9 @@ import { isObject } from './session-client'
 export const TIMEOUT_MS = 30_000
 export const failedReply = (requestId: string): CommandReply => ({ requestId, ok: false, error: serializeError(new Error('Command could not be applied')) })
 
-export const requestCommand = async (command: PlayerCommand, background = false, signal?: AbortSignal): Promise<CommandReply> => {
+export const requestCommand = async (command: PlayerCommand, background = false, signal?: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<CommandReply> => {
   const requestId = crypto.randomUUID()
-  const message: CommandRequest = { ...command, requestId, expiresAt: Date.now() + TIMEOUT_MS }
+  const message: CommandRequest = { ...command, requestId, expiresAt: Date.now() + timeoutMs }
   try {
     return await withTimeout(async signal => {
       let response: unknown
@@ -30,7 +30,7 @@ export const requestCommand = async (command: PlayerCommand, background = false,
       } else response = await chrome.runtime.sendMessage(message)
       if (!isCommandReply(response) || response.requestId !== requestId) throw new Error('Command result unavailable')
       return response
-    }, TIMEOUT_MS, signal)
+    }, timeoutMs, signal)
   } catch {
     return { requestId, ok: false, error: serializeError(new Error('Command result unavailable; the action may already have been applied')) }
   }

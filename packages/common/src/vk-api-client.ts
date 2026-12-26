@@ -319,7 +319,7 @@ export const checkProfile = async (token: WebToken, signal: AbortSignal): Promis
   }
 }
 
-export const setBroadcast = async (ownerId?: string, audioId?: string): Promise<JSONObject> => {
+export const setBroadcast = async (ownerId?: string, audioId?: string, expectedIdentity?: SessionIdentity): Promise<JSONObject> => {
   const params: Record<string, string> = {}
   if (ownerId != null && audioId != null) {
     params.audio = `${ownerId}_${audioId}`
@@ -328,6 +328,9 @@ export const setBroadcast = async (ownerId?: string, audioId?: string): Promise<
   return await request(
     `https://api.vk.ru/method/audio.setBroadcast?v=${QUERY_API_VERSION}`,
     'POST',
-    params
+    params,
+    undefined,
+    undefined,
+    expectedIdentity
   )
 }

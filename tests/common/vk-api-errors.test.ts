@@ -122,3 +122,14 @@ it('does not call VK or clear state after a failed token-storage read', async ()
   expect(network).not.toHaveBeenCalled()
   expect(api.snapshot().webToken).toEqual(token)
 })
+
+it.each([
+  { userId: '2', epoch: 'legacy' },
+  { userId: '1', epoch: 'retired' }
+])('rejects publishing or clearing status for a retired broadcast owner $userId / $epoch', async identity => {
+  const api = await setup()
+  const network = controlledFetch()
+  await expect(api.setBroadcast('1', '2', identity)).rejects.toMatchObject({ kind: 'session-changed' })
+  await expect(api.setBroadcast(undefined, undefined, identity)).rejects.toMatchObject({ kind: 'session-changed' })
+  expect(network.requests).toHaveLength(0)
+})
