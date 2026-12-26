@@ -42,6 +42,10 @@ it('detaches old audio listeners so late events cannot be attributed to a new tr
   expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'second', playedSeconds: 0 })
   expect(previous.paused).toBe(true)
   expect(previous.src).toBe('')
+  expect(audios[2].paused).toBe(true)
+  expect(audios[2].src).toBe('')
+  const { getPlayerSnapshot } = await import('../../packages/offscreen/src/player-snapshot')
+  expect(getPlayerSnapshot()).toMatchObject({ playbackId: null, playing: false, failed: true, requested: false })
   expect(audios[2].volume).toBe(0.8)
   expect(audios[2].crossOrigin).toBeNull()
 })
@@ -55,7 +59,7 @@ it('reports a rejected play promise once even if the media also emits error', as
   expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'first', playedSeconds: 0 })
 })
 
-it('ignores delayed HLS callbacks after destroying a previous player', async () => {
+const installHls = () => {
   const instances: FakeHls[] = []
   class FakeHls {
     static Events = { MEDIA_ATTACHED: 'attached', ERROR: 'error' }
@@ -69,6 +73,44 @@ it('ignores delayed HLS callbacks after destroying a previous player', async () 
     constructor () { instances.push(this) }
   }
   vi.doMock('hls.js', () => ({ default: FakeHls }))
+  return instances
+}
+
+it('retires a fatal HLS source before late callbacks or worker recovery can reuse it', async () => {
+  const instances = installHls()
+  const audios = installAudio()
+  const { playTrack, received } = await setup()
+  const { getPlayerSnapshot } = await import('../../packages/offscreen/src/player-snapshot')
+  await playTrack('https://audio.invalid/index.m3u8', 0.5, 'hls')
+  await vi.waitFor(() => { expect(received).toHaveBeenCalledWith(expect.objectContaining({ type: 'audio-player-playing' })) })
+  received.mockClear()
+  const audio = audios[1]
+  audio.currentTime = 5.5
+  audio.duration = 120
+  audio.played = { length: 1, start: () => 3, end: () => 5.5 }
+  const hls = instances[0]
+  hls.handlers.get('error')?.('error', { fatal: false })
+  expect(getPlayerSnapshot()).toMatchObject({ playing: true, failed: false })
+  hls.handlers.get('error')?.('error', { fatal: true })
+  expect(audio.paused).toBe(true)
+  expect(hls.destroy).toHaveBeenCalledOnce()
+  expect(getPlayerSnapshot()).toMatchObject({ playbackId: null, hasSource: false, playing: false, failed: true, requested: false, currentTime: 0, duration: 0 })
+  hls.handlers.get('attached')?.()
+  hls.handlers.get('error')?.('error', { fatal: true })
+  for (const event of ['playing', 'pause', 'timeupdate', 'ended', 'error']) audio.dispatchEvent(new Event(event))
+  await vi.waitFor(() => { expect(received).toHaveBeenCalledOnce() })
+  expect(received).toHaveBeenCalledWith({ target: 'service-worker', type: 'audio-player-error', playbackId: 'hls', playedSeconds: 2.5 })
+  expect(audio.play).toHaveBeenCalledOnce()
+  const { destroyPlayer } = await import('../../packages/offscreen/src/handlers/play-track')
+  destroyPlayer()
+  expect(hls.destroy).toHaveBeenCalledOnce()
+  expect(getPlayerSnapshot()).toMatchObject({ playbackId: null, failed: false, requested: false })
+  await playTrack('retry.mp3', 0.5, 'retry')
+  expect(getPlayerSnapshot()).toMatchObject({ playbackId: 'retry', playing: true, failed: false, requested: true })
+})
+
+it('ignores delayed HLS callbacks after destroying a previous player', async () => {
+  const instances = installHls()
   const audios = installAudio()
   const { playTrack, received } = await setup()
   await playTrack('https://audio.invalid/index.m3u8', 0.5, 'hls')
@@ -139,4 +181,6 @@ it('reports failure of the current resume attempt', async () => {
   audios.at(-1)!.play.mockRejectedValueOnce(new Error('Resume denied'))
   playOrPause(true)
   await vi.waitFor(() => { expect(received).toHaveBeenCalledWith(expect.objectContaining({ type: 'audio-player-error', playbackId: 'media' })) })
+  const { getPlayerSnapshot } = await import('../../packages/offscreen/src/player-snapshot')
+  expect(getPlayerSnapshot()).toMatchObject({ playbackId: null, playing: false, failed: true, requested: false })
 })

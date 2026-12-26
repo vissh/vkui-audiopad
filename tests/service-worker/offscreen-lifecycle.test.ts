@@ -137,3 +137,21 @@ it('does not close when a non-playback media command arrives while idle confirma
   expect(player.api.offscreen.closeDocument).not.toHaveBeenCalled()
   expect(player.commands).toEqual([expect.objectContaining({ type: commonTypes.MessageType.CHANGE_VOLUME, value: 0.3 })])
 })
+
+it('does not reset replacement media or create a document after late playback failure', async () => {
+  const player = await setup()
+  const { resetAfterFailure } = await import('../../packages/service-worker/src/offscreen/setup')
+  const contexts = deferred<Array<{ documentUrl: string }>>()
+  player.api.runtime.getContexts.mockReturnValueOnce(contexts.promise)
+  let current = true
+  const resetting = resetAfterFailure(() => current)
+  await vi.waitFor(() => { expect(player.api.runtime.getContexts).toHaveBeenCalledOnce() })
+  current = false
+  contexts.resolve([{ documentUrl: 'offscreen.html' }])
+  await resetting
+  expect(player.commands).toEqual([])
+  player.api.runtime.getContexts.mockResolvedValueOnce([])
+  await resetAfterFailure(() => true)
+  expect(player.api.offscreen.createDocument).not.toHaveBeenCalled()
+  expect(player.commands).toEqual([])
+})

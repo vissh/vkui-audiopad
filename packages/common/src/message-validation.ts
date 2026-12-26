@@ -28,6 +28,9 @@ const equalizer = (value: unknown): boolean => isObject(value) && typeof value.e
   value.gains.every(gain => typeof gain === 'number' && Number.isFinite(gain) && Math.abs(gain) <= 12) &&
   (value.preamp === undefined || (typeof value.preamp === 'number' && Number.isFinite(value.preamp) && Math.abs(value.preamp) <= 12))
 const volume = (value: unknown): boolean => number(value) && value <= 1
+const seek = (value: Record<string, unknown>): boolean => number(value.value) &&
+  (value.playbackId === undefined || (text(value.playbackId) && value.playbackId.length > 0))
+const mediaSessionMetadata = (value: unknown): boolean => isObject(value) && strings(value, ['title', 'artist', 'artwork'])
 
 export const isPlayerCommand = (value: unknown): value is PlayerCommand => {
   if (!isObject(value)) return false
@@ -40,12 +43,11 @@ export const isPlayerCommand = (value: unknown): value is PlayerCommand => {
       case MessageType.REPEAT:
       case MessageType.NEXT_TRACK:
       case MessageType.PREVIOUS_TRACK:
-      case MessageType.RELOAD_TRACK:
       case MessageType.TOGGLE_PLAYBACK:
       case MessageType.TOGGLE_SHUFFLE:
       case MessageType.RETRY_EQUALIZER: return true
       case MessageType.PLAY_OR_PAUSE: return typeof value.played === 'boolean'
-      case MessageType.CURRENT_TIME: return number(value.value)
+      case MessageType.CURRENT_TIME: return seek(value)
       case MessageType.ACTIVE_TRACK: return (value.trackId === null || text(value.trackId)) && isPlaylist(value.playlist)
       case MessageType.ADD_TO_QUEUE:
       case MessageType.DELETE_TRACK: return isTrack(value.track)
@@ -56,10 +58,11 @@ export const isPlayerCommand = (value: unknown): value is PlayerCommand => {
   }
   if (value.target === MessageTarget.OFFSCREEN) {
     switch (value.type) {
-      case MessageType.PLAY_TRACK: return text(value.playbackId) && value.playbackId.length > 0 && text(value.url) && /^(?:https?:\/\/|data:audio\/[\w.+-]+;base64,)/.test(value.url) && volume(value.volume) && (value.equalizer === undefined || equalizer(value.equalizer))
+      case MessageType.RESET_PLAYER: return true
+      case MessageType.PLAY_TRACK: return text(value.playbackId) && value.playbackId.length > 0 && text(value.url) && /^(?:https?:\/\/|data:audio\/[\w.+-]+;base64,)/.test(value.url) && volume(value.volume) && mediaSessionMetadata(value.metadata) && (value.equalizer === undefined || equalizer(value.equalizer))
       case MessageType.PLAY_OR_PAUSE: return typeof value.played === 'boolean'
       case MessageType.CHANGE_VOLUME: return volume(value.value)
-      case MessageType.CHANGE_CURRENT_TIME: return number(value.value)
+      case MessageType.CHANGE_CURRENT_TIME: return seek(value)
       case MessageType.CHANGE_EQUALIZER: return equalizer(value.value)
       default: return false
     }
@@ -74,7 +77,7 @@ export const isRuntimeMessage = (value: unknown): value is Message => {
   if (value.target !== MessageTarget.SERVICE_WORKER) return false
   switch (value.type) {
     case MessageType.AUDIO_PLAYER_PLAYING: return text(value.playbackId) && number(value.currentTime) && number(value.duration) && volume(value.volume)
-    case MessageType.AUDIO_PLAYER_TIMEUPDATED: return text(value.playbackId) && number(value.currentTime) && number(value.duration) && typeof value.paused === 'boolean'
+    case MessageType.AUDIO_PLAYER_TIMEUPDATED: return text(value.playbackId) && number(value.currentTime) && number(value.duration) && typeof value.paused === 'boolean' && (value.seeked === undefined || typeof value.seeked === 'boolean')
     case MessageType.AUDIO_PLAYER_ERROR: return text(value.playbackId) && (value.playedSeconds === undefined || number(value.playedSeconds))
     case MessageType.AUDIO_PLAYER_PAUSE:
     case MessageType.AUDIO_PLAYER_ENDED: return text(value.playbackId)

@@ -28,6 +28,7 @@ chrome.storage.local uses flat keys. Common's ApplicationControls, ApplicationSe
 | Query cache / temporary modals | Open UI memory: a QueryClient per stored userId (retired on account change) and a modal atom. Not playback's source of truth. |
 | AbortController, budget, pending selection, revision | SW memory in [playback-operation](../../packages/service-worker/src/playback-operation.ts). Lost on worker restart. |
 | Audio, HLS, active media playbackId | Offscreen/background-page memory. Actual media can survive Chrome SW termination. |
+| Media Session metadata, playback state, position, action handlers | Offscreen/background-page memory. `PLAY_TRACK` carries the active track title, artist and artwork. Audio events synchronize playback state and position; action handlers send SW commands. |
 
 hlsDebug is an existing internal Chrome storage flag, not a complete safe diagnostics facility. TrackItem, Playlist and AudioTuple may contain access/action hashes and signed URLs. Do not dump them into logs, reports or fixtures.
 
@@ -69,8 +70,8 @@ Pause cancels pending resolution/retry and invalidates older media events. A sub
 |---|---|
 | Front -> SW | ACTIVE_TRACK, TOGGLE_PLAYBACK, PLAY_OR_PAUSE, NEXT_TRACK, PREVIOUS_TRACK, CURRENT_TIME, REPEAT, TOGGLE_SHUFFLE, ADD_TO_QUEUE, EDIT_CURRENT_PLAYLIST, APPEND_CURRENT_PLAYLIST |
 | UI token/session client -> background owner | SESSION_REQUEST / SESSION_CANCEL, correlated validated replies and per-caller cancellation. Background callers use the same owner locally. |
-| SW -> offscreen | GET_PLAYER_SNAPSHOT, PLAY_TRACK, PLAY_OR_PAUSE, CHANGE_VOLUME, CHANGE_CURRENT_TIME, CHANGE_EQUALIZER |
-| Offscreen -> SW | PLAYER_SNAPSHOT, AUDIO_PLAYER_*, EQUALIZER_STATUS and CLOSE_OFFSCREEN_DOCUMENT |
+| SW -> offscreen | GET_PLAYER_SNAPSHOT, PLAY_TRACK (with Media Session metadata), RESET_PLAYER, PLAY_OR_PAUSE, CHANGE_VOLUME, CHANGE_CURRENT_TIME, CHANGE_EQUALIZER |
+| Offscreen -> SW | PLAYER_SNAPSHOT, AUDIO_PLAYER_*, EQUALIZER_STATUS, CLOSE_OFFSCREEN_DOCUMENT and Media Session commands (PLAY_OR_PAUSE, NEXT_TRACK, PREVIOUS_TRACK, CURRENT_TIME) |
 | SW/session/UI -> observing UI | Individual Chrome storage changes; not another playback command channel |
 
 The front wrapper uses requestCommand and observes a correlated result after shared readiness and the handler. Queue replies distinguish applied and ignored; other commands report handled. A missing result or ignored queue command produces the existing Snackbar. The 30-second deadline bounds the caller; already-started work can outlive it and is never replayed automatically. Successful sendMessage delivery/Promise completion does not prove playback started. Tests should await an observable transition instead of an arbitrary delay. Useful playback evidence is the expected selection, played=true, increasing currentTime and no playbackError; pause requires played=false and a stable position.
@@ -85,7 +86,7 @@ Chrome registers command, message, storage and install listeners synchronously i
 
 [loadState](../../packages/service-worker/src/state.ts) subscribes before migration/loading and merges intervening changes/removals over that snapshot. Migration, playback commits and session cleanup share one writer. It does not reset playback. [Initialization](../../packages/service-worker/src/initialize.ts) then requests a snapshot only from existing offscreen media (Firefox uses its existing background document). A random requestId correlates GET_PLAYER_SNAPSHOT/PLAYER_SNAPSHOT; the exchange has a 2-second timeout, payload validation and temporary-listener cleanup in both transports. Media sends use the same exchange as a readiness probe, retrying every 50 ms within that deadline and stopping when command ownership is lost. Probes do not count as media activity. No signed URL, track metadata, token or queue crosses this diagnostic exchange.
 
-Matching playbackId plus stored track/playlist ownership restores the live source and its position without play() or a new source load. Native playing state decides played; the surviving source owner's in-memory request decides playbackRequested, including pending HLS attachment before src exists; persisted intent alone never starts music. Missing offscreen/source clears stale playbackId and both flags but retains the queue for explicit play. Mismatched, ended or failed media is paused and its identity cleared with a safe retry message; it is not adopted as the stored track. Unreachable existing offscreen or failed storage puts initialization in failed state and publishes a safe error if storage remains writable.
+Matching playbackId plus stored track/playlist ownership restores the live source and its position without play() or a new source load. Native playing state decides played; the surviving source owner's in-memory request decides playbackRequested, including pending HLS attachment before src exists; persisted intent alone never starts music. Missing offscreen/source clears stale playbackId and both flags but retains the queue for explicit play. The worker resets mismatched, ended or failed media and clears its identity with a safe retry message. Unreachable existing offscreen or failed storage puts initialization in failed state and publishes a safe error if storage remains writable.
 
 Media events received before the snapshot reply are superseded by the snapshot. Events received after that reply wait behind the final initialization commit, so a newer time/pause/ended event is not overwritten by the startup snapshot. The gate validates event ownership when executing, not against an unloaded default state.
 
@@ -96,6 +97,18 @@ On UPDATE, [the install listener](../../packages/service-worker/src/listeners/in
 playbackRequested defaults to false and is reconciled from existing media at startup. Account cleanup removes it; UPDATE preserves the snapshot until reconciliation. playbackInitialization defaults to loading, is republished on startup and has the same removal lifetime. An absent UI snapshot falls back to played until SW publishes intent. It is not a durable resume request.
 
 A new persistent key needs an owner, a missing-value default, restart behavior and UPDATE/account-switch lifetime. Changing defaults alone is not a migration.
+
+## Media Session
+
+The audio document publishes title, artist and artwork from `PLAY_TRACK.metadata` to `navigator.mediaSession`. An invalid cover URL leaves the artwork list empty and preserves the text. Audio events update playback state and progress. Pause preserves metadata and position. Unknown durations and buffering clear the position estimate. Replacing the source, resetting the player or reporting a current media failure clears the presentation. Late events for that source cannot republish it. This state lives only in the document. Browsers without Media Session support skip these updates.
+
+The `play`, `pause`, `nexttrack`, `previoustrack` and `seekto` handlers use `requestCommand` over the Chrome runtime or Firefox background bridge. The service worker checks the deadline and account identity before execution. System seeks carry the presented `playbackId` through CURRENT_TIME and CHANGE_CURRENT_TIME. The worker checks it during delivery and the audio owner checks it immediately before seeking. Existing UI seeks may omit the ID.
+
+During pause the worker cancels playback work but retains the launched source. A paused `seeked` event reports the actual position with `AUDIO_PLAYER_TIMEUPDATED.seeked=true`. The worker checks the retained operation, account, playback ID and paused intent again at the storage write. Ordinary late events remain blocked. If the paused source failed, the next resume receives a correlated ignored reply. Only the worker can reload the selection, after checking that no later pause, selection or session change has superseded the request.
+
+Startup reconciliation discards unusable media with RESET_PLAYER. Terminal failure also resets the existing player, including when track resolution failed before replacing the previous source. Account change and confirmed logout send RESET_PLAYER to an existing audio document, even if the worker has already lost its playback ID. The document destroys the source and clears Media Session before acknowledging the reset. This leaves ordinary pause and resume behavior intact.
+
+[Command regressions](../../tests/offscreen/media-session-commands.test.ts) cover both transports, session retirement and stale seeks. [Presentation tests](../../tests/offscreen/media-session.test.ts) cover metadata, progress, native failures and fatal HLS errors. Windows SMTC and hardware media keys still require a manual browser check.
 
 ## Offscreen idle cleanup and readiness
 

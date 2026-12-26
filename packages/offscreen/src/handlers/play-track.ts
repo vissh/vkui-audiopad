@@ -1,7 +1,9 @@
 import Hls from 'hls.js'
-import { audioElement, audioPlaybackId, audioPlaybackRequested, audioRequestRevision, invalidateAudio, replaceAudio } from '../audio-element'
-import { reportPlayerError } from '../listeners/player-events'
+import { commonTypes } from '@vk-audiopad/common'
+import { audioElement, audioPlaybackId, audioPlaybackRequested, audioRequestRevision, getAudioPlayedSeconds, invalidateAudio, replaceAudio } from '../audio-element'
+import { sendMessage } from '../send-message'
 import { clearEqualizerSource, resumeEqualizer, setEqualizerSource } from '../equalizer'
+import { clearMediaSession } from '../media-session'
 
 const hlsWorkers: Hls[] = []
 
@@ -36,12 +38,26 @@ export const playTrack = async (url: string, volume: number, playbackId: string)
   hls.on(Hls.Events.MEDIA_ATTACHED, play)
   hls.on(Hls.Events.ERROR, (_event, data) => { if (data.fatal) reportPlayerError(playbackId) })
   hls.loadSource(url)
-  hls.attachMedia(audio)
+  if (audioPlaybackId === playbackId) hls.attachMedia(audio)
 }
 
-export const destroyPlayer = (): void => {
+export const reportPlayerError = (playbackId: string): void => {
+  if (audioPlaybackId !== playbackId) return
+  const playedSeconds = getAudioPlayedSeconds()
+  destroyPlayer(true)
+  void sendMessage({
+    target: commonTypes.MessageTarget.SERVICE_WORKER,
+    type: commonTypes.MessageType.AUDIO_PLAYER_ERROR,
+    playbackId,
+    playedSeconds: Number.isFinite(playedSeconds) && playedSeconds >= 0 ? playedSeconds : 0
+  }).catch(() => { console.warn('Media error could not be delivered') })
+}
+
+export const destroyPlayer = (failed = false): void => {
+  // Retire the source before pause and HLS teardown can emit more events.
+  invalidateAudio(failed)
+  clearMediaSession()
   clearEqualizerSource()
-  invalidateAudio()
   audioElement.pause()
   while (hlsWorkers.length > 0) {
     const oldHlsWorker = hlsWorkers.pop()

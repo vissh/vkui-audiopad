@@ -1,14 +1,14 @@
-import { commonTypes } from '@vk-audiopad/common'
+import { type commonTypes } from '@vk-audiopad/common'
 import { audioElement, audioPlaybackId, audioRequestRevision, setAudioPlaybackRequested } from '../audio-element'
-import { sendMessage } from '../send-message'
-import { reportPlayerError } from '../listeners/player-events'
+import { reportPlayerError } from './play-track'
 import { isEqualizerPreparing, resumeEqualizer } from '../equalizer'
 
-export const playOrPause = (played: boolean): void => {
+export const playOrPause = (played: boolean): commonTypes.CommandOutcome => {
+  if (played && audioPlaybackId == null) return 'ignored'
   setAudioPlaybackRequested(played)
   if (isEqualizerPreparing()) {
     if (!played) audioElement.pause()
-    return
+    return 'handled'
   }
   if (audioElement.src.length > 0) {
     if (played) {
@@ -19,10 +19,6 @@ export const playOrPause = (played: boolean): void => {
     } else {
       audioElement.pause()
     }
-  } else if (played) {
-    void sendMessage({
-      target: commonTypes.MessageTarget.SERVICE_WORKER,
-      type: commonTypes.MessageType.RELOAD_TRACK
-    })
   }
+  return 'handled'
 }

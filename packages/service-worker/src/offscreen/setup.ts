@@ -1,4 +1,4 @@
-import { commonUtils, type commonTypes } from '@vk-audiopad/common'
+import { commandClient, commonUtils, commonTypes } from '@vk-audiopad/common'
 import { commitPlayback, getPlaybackIntentRevision, getRequestedPlayback } from '../playback-operation'
 import { requestPlayerSnapshot } from './player-snapshot'
 
@@ -29,6 +29,25 @@ const hasDocument = async (): Promise<boolean> => {
   })
 
   return contexts.length > 0
+}
+
+export const resetPlayer = async (offscreen: boolean, signal?: AbortSignal): Promise<void> => {
+  const reply = await commandClient.requestCommand({
+    target: commonTypes.MessageTarget.OFFSCREEN,
+    type: commonTypes.MessageType.RESET_PLAYER
+  }, !offscreen, signal)
+  if (!reply.ok) throw new Error('Player could not be reset')
+}
+
+export const resetExistingPlayer = async (offscreen: boolean, isCurrent: () => boolean, signal?: AbortSignal): Promise<void> => {
+  if (offscreen && !await hasDocument()) return
+  if (isCurrent()) await resetPlayer(offscreen, signal)
+}
+
+export const resetAfterFailure = async (isCurrent: () => boolean): Promise<void> => {
+  if (await commonUtils.offscreenDocumentSupport()) {
+    await exclusive(async () => { await resetExistingPlayer(true, isCurrent) })
+  } else if (isCurrent()) await resetPlayer(false)
 }
 
 const ensureDocument = async (): Promise<void> => {

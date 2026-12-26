@@ -319,7 +319,6 @@ export enum MessageType {
   DELETE_TRACK = 'delete-track',
   EDIT_CURRENT_PLAYLIST = 'edit-current-playlist',
   APPEND_CURRENT_PLAYLIST = 'append-current-playlist',
-  RELOAD_TRACK = 'reload-track',
   AUDIO_PLAYER_PLAYING = 'audio-player-playing',
   AUDIO_PLAYER_PAUSE = 'audio-player-pause',
   AUDIO_PLAYER_ENDED = 'audio-player-ended',
@@ -327,6 +326,7 @@ export enum MessageType {
   AUDIO_PLAYER_TIMEUPDATED = 'audio-player-timeupdate',
   CLOSE_OFFSCREEN_DOCUMENT = 'close-offscreen-document',
   PLAY_TRACK = 'play-track',
+  RESET_PLAYER = 'reset-player',
   PLAY_OR_PAUSE = 'play-or-pause',
   TOGGLE_PLAYBACK = 'toggle-playback',
   TOGGLE_SHUFFLE = 'toggle-shuffle',
@@ -383,6 +383,7 @@ export interface AddToQueueMessage extends IServiceWorkerMessage {
 export interface CurrentTimeMessage extends IServiceWorkerMessage {
   type: MessageType.CURRENT_TIME
   value: number
+  playbackId?: string
 }
 
 export interface NextTrackMessage extends IServiceWorkerMessage {
@@ -417,10 +418,6 @@ export interface AppendCurrentPlaylistMessage extends IServiceWorkerMessage {
   type: MessageType.APPEND_CURRENT_PLAYLIST
   basePlaylist: Playlist
   playlist: Playlist
-}
-
-export interface ReloadTrackMessage extends IServiceWorkerMessage {
-  type: MessageType.RELOAD_TRACK
 }
 
 interface AudioPlayerMessage extends IServiceWorkerMessage {
@@ -483,6 +480,7 @@ export interface CloseOffscreenDocumentMessage extends IServiceWorkerMessage {
 export interface AudioPlayerTimeupdateMessage extends AudioPlayerMessage {
   type: MessageType.AUDIO_PLAYER_TIMEUPDATED
   paused: boolean
+  seeked?: boolean
   duration: number
   currentTime: number
 }
@@ -514,7 +512,6 @@ export type ServiceWorkerMessage = (
   | DeleteTrackMessage
   | EditCurrentPlaylistMessage
   | AppendCurrentPlaylistMessage
-  | ReloadTrackMessage
   | AudioPlayerPlayingMessage
   | AudioPlayerPauseMessage
   | AudioPlayerEndedMessage
@@ -524,11 +521,22 @@ export type ServiceWorkerMessage = (
   | PlayerSnapshotMessage
 )
 
+export interface MediaSessionMetadata {
+  title: string
+  artist: string
+  artwork: string
+}
+
+export interface OffscreenResetPlayerMessage extends IOffscreenMessage {
+  type: MessageType.RESET_PLAYER
+}
+
 export interface OffscreenPlayTrackMessage extends IOffscreenMessage {
   type: MessageType.PLAY_TRACK
   playbackId: string
   url: string
   volume: number
+  metadata: MediaSessionMetadata
   equalizer?: EqualizerSettings
   equalizerMixAccess?: boolean
 }
@@ -553,10 +561,12 @@ export interface OffscreenChangeVolumeMessage extends IOffscreenMessage {
 export interface OffscreenChangeCurrentTimeMessage extends IOffscreenMessage {
   type: MessageType.CHANGE_CURRENT_TIME
   value: number
+  playbackId?: string
 }
 
 export type OffscreenMessage = (
   OffscreenPlayTrackMessage
+  | OffscreenResetPlayerMessage
   | OffscreenChangeEqualizerMessage
   | GetPlayerSnapshotMessage
   | OffscreenPlayOrPauseMessage
@@ -573,7 +583,8 @@ export type Message = (
 export type PlayerCommand = Exclude<ServiceWorkerMessage, SessionRequestMessage | SessionCancelMessage | PlayerSnapshotMessage | AudioPlayerPlayingMessage | AudioPlayerPauseMessage | AudioPlayerEndedMessage | AudioPlayerErrorMessage | AudioPlayerTimeupdateMessage | EqualizerStatusMessage | CloseOffscreenDocumentMessage> | Exclude<OffscreenMessage, GetPlayerSnapshotMessage>
 
 export type CommandRequest = PlayerCommand & { requestId: string, expiresAt: number }
-export type CommandReply = { requestId: string, ok: true, outcome: 'handled' | 'applied' | 'ignored' } | { requestId: string, ok: false, error: ErrorObject }
+export type CommandOutcome = 'handled' | 'applied' | 'ignored'
+export type CommandReply = { requestId: string, ok: true, outcome: CommandOutcome } | { requestId: string, ok: false, error: ErrorObject }
 export interface CommandReplyMessage {
   target: MessageTarget
   type: MessageType.COMMAND_REPLY

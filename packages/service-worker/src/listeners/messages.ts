@@ -11,7 +11,6 @@ import { onPause } from '../actions/on-audio-pause'
 import { onPlaying } from '../actions/on-audio-playing'
 import { onTimeUpdate } from '../actions/on-audio-timeupdate'
 import { playNewTrack } from '../actions/play-new-track'
-import { reloadTrack } from '../actions/reload-track'
 import { repeat } from '../actions/repeat'
 import { toggleShuffle } from '../actions/shuffle'
 import { closeOffscreenDocument } from '../offscreen/setup'
@@ -89,7 +88,7 @@ const messageHandler = async (message: commonTypes.Message): Promise<boolean | u
       await previousTrack()
       break
     case commonTypes.MessageType.CURRENT_TIME:
-      await updateCurrentTime(message.value ?? 0)
+      await updateCurrentTime(message.value, message.playbackId)
       break
     case commonTypes.MessageType.TOGGLE_SHUFFLE:
       await toggleShuffle()
@@ -105,9 +104,6 @@ const messageHandler = async (message: commonTypes.Message): Promise<boolean | u
       return await deleteTrack(message.track)
     case commonTypes.MessageType.ADD_TO_QUEUE:
       return await addToQueue(message.track)
-    case commonTypes.MessageType.RELOAD_TRACK:
-      await reloadTrack()
-      break
     case commonTypes.MessageType.AUDIO_PLAYER_PLAYING:
       if (isCurrentPlayer(message.playbackId)) await onPlaying(message)
       break
@@ -121,7 +117,7 @@ const messageHandler = async (message: commonTypes.Message): Promise<boolean | u
       if (isCurrentPlayer(message.playbackId)) await onError(message.playbackId, message.playedSeconds)
       break
     case commonTypes.MessageType.AUDIO_PLAYER_TIMEUPDATED:
-      if (isCurrentPlayer(message.playbackId)) await onTimeUpdate(message)
+      await onTimeUpdate(message)
       break
     case commonTypes.MessageType.PLAYER_SNAPSHOT:
     case commonTypes.MessageType.SESSION_REQUEST:

@@ -9,7 +9,7 @@ import { createReadiness } from './readiness'
 import { startSessionService } from './session'
 
 const startListeners = (offscreen: boolean): void => {
-  startSessionService()
+  startSessionService(offscreen)
   const readiness = createReadiness(async acceptMedia => { await initializePlayback(offscreen, acceptMedia) })
   startListeningCommandEvents(readiness)
   startListeningOnInstalled()

@@ -26,9 +26,11 @@ it('reports media errors as ERROR and natural completion as ENDED', async () => 
     target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ERROR, playbackId: 'test-playback', playedSeconds: 5
   })
   audio.dispatchEvent(new Event('ended'))
+  const retry = replaceAudio('next-playback')
+  retry.dispatchEvent(new Event('ended'))
   await vi.waitFor(() => { expect(browser.api.runtime.sendMessage).toHaveBeenCalledTimes(2) })
   expect(browser.api.runtime.sendMessage).toHaveBeenLastCalledWith({
-    target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ENDED, playbackId: 'test-playback'
+    target: commonTypes.MessageTarget.SERVICE_WORKER, type: commonTypes.MessageType.AUDIO_PLAYER_ENDED, playbackId: 'next-playback'
   })
 })
 
