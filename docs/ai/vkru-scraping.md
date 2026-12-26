@@ -91,7 +91,7 @@ For followed library playlists, audio.getPlaylists can supply separate ID and ac
 
 Playlist opening and direct play try the library copy first. The explicit false response allows one original lookup per attempt using original.owner_id, original.playlist_id and original.access_key, when the original identity is known. Playback and pagination use the resolved original, while the copy identity identifies the active library tile and remains the removal target. A successful empty list is a valid playlist.
 
-Keep fixtures synthetic. The [parity follow-up](testing.md#catalog-and-playlist-parity-follow-up-november-7-2026) distinguishes current authenticated observations, controlled failure coverage and unfinished browser checks.
+Keep fixtures synthetic. The [parity follow-up](evidence/library.md#catalog-and-playlist-parity-follow-up-november-7-2026) distinguishes current authenticated observations, controlled failure coverage and unfinished browser checks.
 
 ## Add a VK data feature
 

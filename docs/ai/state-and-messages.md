@@ -108,7 +108,7 @@ During pause the worker cancels playback work but retains the launched source. A
 
 Startup reconciliation discards unusable media with RESET_PLAYER. Terminal failure also resets the existing player, including when track resolution failed before replacing the previous source. Account change and confirmed logout send RESET_PLAYER to an existing audio document, even if the worker has already lost its playback ID. The document destroys the source and clears Media Session before acknowledging the reset. This leaves ordinary pause and resume behavior intact.
 
-[Command regressions](../../tests/offscreen/media-session-commands.test.ts) cover both transports, session retirement and stale seeks. [Presentation tests](../../tests/offscreen/media-session.test.ts) cover metadata, progress, native failures and fatal HLS errors. Windows SMTC and hardware media keys still require a manual browser check.
+[Command regressions](../../tests/offscreen/media-session-commands.test.ts) cover both transports, session retirement and stale seeks. [Presentation tests](../../tests/offscreen/media-session.test.ts) cover metadata, progress, native failures and fatal HLS errors. Windows SMTC and hardware media keys still require a [manual browser check](manual-checks.md#system-media-controls).
 
 ## Offscreen idle cleanup and readiness
 

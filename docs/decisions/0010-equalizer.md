@@ -1,6 +1,6 @@
 # ADR 0010: background equalizer and cross-origin audio
 
-Status: accepted for the ten-band implementation with manual Preamp. Browser evidence and limits belong to [testing](../ai/testing.md).
+Status: accepted for the ten-band implementation with manual Preamp. Browser evidence and limits belong to the [dated results](../ai/evidence/equalizer.md).
 
 ## Ownership and settings
 

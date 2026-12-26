@@ -1,0 +1,51 @@
+# Firefox, runtime boundaries and upgrades
+
+[Evidence index](../testing.md#dated-evidence) · [Current procedures](../testing.md)
+
+These observations apply to the builds and scenarios recorded below.
+
+## Firefox MCP/startup follow-up: November 4, 2026
+
+Research and actual tools/list confirmed Mozilla's public 0.10.7 package can install a temporary addon, but BiDi rejects about:debugging and moz-extension navigation in that flow. The official moz build plus explicit system-access environment exposed list_extensions and supported browser-context evaluation. Installed the actual Firefox distribution, opened its own UI through that API and inspected the sign-in modal screenshot. Effective viewport was 780x527 at DPR 2. The page showed confirmed sign-in, not a transient failure banner or React recovery screen; the link opened vk.ru successfully in the same dedicated profile. This checkpoint does not claim authenticated Firefox music playback.
+
+The initial background snapshot failed initialization even though its Audio listener answered a later read. A controlled late-listener regression reproduced the missed first request: the orchestrator can start before the other module registers. Firefox startup now uses the existing 50-ms read-only readiness probes within the 2-second deadline; absent listeners still fail boundedly. This does not add VK retries or replay playback commands. Confirmed unauthorized UI cleanup can separately remove runtime/status storage keys, so the signed-out UI is not the isolated startup acceptance check.
+
+The new npm run smoke:firefox passed with real Firefox 159.0 in a fresh headless profile, without the production frontend/VK login. It installed a temporary copy of the actual built runtime, observed ready/paused state, received an empty native Audio snapshot through runtime plus the same-document reply bridge, and observed applied repeat states 1 -> 2 -> 0. Its own browser and temporary files were closed/removed afterward; the visible persistent session is separate. Front assets/index-CLkCDpq1.js and offscreen_assets/app-KlgKXwIM.js were unchanged; Firefox service-worker.js SHA-256 was 3599674848c8878bc1321847eee1aaff5e3ed7ac74595c56ed397495beb04c1b.
+
+Check, all 387 tests in 48 files, both browser builds, verify:build and project-skill validation passed. CI now runs the same runtime smoke with pinned Firefox 159.0 after build verification; remote execution is separate from the local evidence above. Authenticated catalog/media/HLS, real toolbar popup, minimum-supported Firefox and Chrome isolated worker restart remain outside this checkpoint. [Tooling research](../extension-tooling.md) records official Chrome skills reviewed and the project-owned discovery/compatibility choices.
+
+## Authenticated Firefox follow-up: November 4, 2026
+
+After the user signed into vk.ru in the persistent MCP profile, the previously open extension tab still showed sign-in and had no local user/token. Its session query disables refetch-on-focus/reconnect. UI reload verified the session: stored user/token became present, the sign-in modal disappeared, catalog data loaded, playbackInitialization was ready and playbackError null. This is expected reopen/reload behavior, not automatic detection in an already mounted signed-out tab. Resource timing confirmed token acquisition, account.getProfileNavigationInfo and the legacy catalog route; no credential/body values were retained.
+
+Used the same build as 0e72d38: front assets/index-CLkCDpq1.js, offscreen_assets/app-KlgKXwIM.js and the worker checksum in the preceding section. The UI ran in a real moz-extension tab, not a localhost mock or toolbar popup. Actual native Audio snapshots were read through the same-document bridge with correlation and temporary-listener cleanup.
+
+| Scenario | Observation |
+|---|---|
+| Library playback | Real row click created a seven-ID queue; played/requested became true and time progressed without playbackError |
+| Native Audio and pause/resume | A live native snapshot reported playing=true/paused=false, then time increased from about 23 to 48 seconds on the same source; header pause yielded paused=true/playing=false/requested=false, source identity unchanged and failed=false |
+| Paused UI reload | Exact SHA-256 comparison of saved userId, activeTrack, currentPlaylist, audiosIds, played and playbackRequested matched before/after; queue stayed seven, catalog returned, sign-in stayed absent |
+| Close/reopen UI during playback | Closed the index.html tab and opened a new one; playbackId stayed equal, time advanced to 36 seconds, both playback flags stayed true, queue stayed seven and no sign-in modal appeared; paused from the reopened header afterward |
+| Search | Filled the actual visible input with “Daft Punk”; stored tab/query changed, 36 visible rows and track/album/playlist/lyrics sections loaded while queue stayed seven and playback paused |
+| VK Mix | Actual Mix button issued audio.getStreamMixAudios; isVkMix and played/requested became true. Native Audio reported playing=true/paused=false/failed=false with progressing time and finite duration; header pause produced native paused=true and both stored playback flags false, no playbackError |
+| Layout and diagnostics | Playing and paused screenshots inspected; measured final viewport 925x527 at DPR 2, no whole-page horizontal overflow. Page console tool reported no captured errors; this does not prove coverage of background console events |
+
+The first attempted search targeted a hidden duplicate input; its tool acknowledgement was not counted as a successful search. Scoped the visible input, repeated through its current UID and checked the actual results above. A long temporary diagnostic command was truncated by the interactive PTY before reaching MCP; short calls restored the harness. Prefer native MCP tools or the repository SDK runner instead of large JSON lines in an interactive terminal. These were test-driver issues, not reproduced extension failures. Temporary DOM markers/window diagnostic functions were removed. The session remains available and Mix was left paused; no library additions/deletions were performed in this follow-up.
+
+This adds scoped authenticated Firefox 159.0 evidence. It does not identify every stream format or establish HLS/decoder failure handling, actual-popup keyboard/layout, account switching, Firefox minimum-version compatibility, library mutation parity or isolated Chrome worker restart. The preceding 0e72d38 CI run also passed all 387 offline tests, check, both builds and the headless Firefox runtime smoke on Linux ([run](https://github.com/vissh/vkui-audiopad/actions/runs/41788782258)). This follow-up changes evidence/docs only; it does not add a new runtime fix.
+
+## Runtime boundary hardening (November 14, 2026)
+
+The task used a dedicated worktree from freshly fetched origin/master 4d94ebaf6c4c25fac9d444bea613e0c231f23c2c. The final base check retained that revision. [ADR 0011](../../decisions/0011-runtime-command-and-storage-boundaries.md) owns the resulting command, session-retirement, atom and migration contracts; its linked regressions exercise failures and both transports. Startup toggle regressions also guard invocation ordering: asynchronous command validation cannot overtake an earlier command, and queued raw intents still cancel before media startup.
+
+The final worktree passed check, all 905 tests across 105 files, the full two-browser build and verify:build. The normal frontend asset is index-T8FfgY7u.js and offscreen asset is app-Cj1xOkVK.js. These identify an uncommitted task build based on the fetched revision, not a published release or a performance comparison.
+
+The expanded isolated Firefox 160.0 probe checks applied repeat replies, a correlated CustomEvent command result, rejection of malformed offscreen input and schemaVersion=1, in addition to startup/Audio snapshots/session replies. It uses no VK credentials. The Chrome 156.0 isolated runtime probe verified correlated command results, queue commit-before-reply, ignored stale paging, rejected malformed input and real offscreen command acceptance. A separate same-path unpacked reload preserved a synthetic session, queue including unloaded IDs, volume and stored position, with ready/paused state and no autoplay. The reload check waits for schemaVersion=1 as well as ready: an old persisted ready flag alone can precede the new worker's migration.
+
+Failure feedback was exercised in an installed Chrome extension tab with the ordinary frontend asset index-T8FfgY7u.js and a temporary synthetic network adapter. A failed toggle exposed the fixed Snackbar text, excluded the injected private failure message and introduced no horizontal overflow. The headless action trigger did not expose a toolbar popup to MCP, and screenshot export was rejected by that server's configured path policy; this is tab DOM/geometry evidence, not a screenshot or actual-popup visual check. No authenticated VK/HLS playback, minimum-version run or isolated worker termination is established by these probes. Temporary adapters/pages never enter production artifacts.
+
+## PR integration (November 15, 2026)
+
+Before publication, the task commit was rebased onto freshly fetched origin/master 4ce2cf592bcac83d245032080c53b66890ec4cd2; the repeated pre-publication fetch retained that base. The integration preserves master's serialized repeat/shuffle modes and frontend render/focus changes. TOGGLE_SHUFFLE is included in command validation, with correlated outcome regressions through both transports. The Firefox probe retains both the new command-result checks and master's 36-command ordered shuffle burst.
+
+The integrated worktree passed check, all 944 tests across 107 files, both production builds and verify:build. Its frontend asset is index-DzKqE-Sz.js and offscreen asset is app-X97JXGzM.js. Firefox 160.0 passed startup, snapshot/session exchanges, command replies/bridge, malformed-command rejection, migration v1 and ordered shuffle. The Chrome observations in the preceding dated section describe the earlier task build; they are not repeated Chrome or performance evidence for the rebased build. Remaining browser limits are unchanged.

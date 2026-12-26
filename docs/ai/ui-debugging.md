@@ -1,6 +1,6 @@
 # UI debugging and profiling
 
-Use this workflow for popup startup, tab mounting, catalogs, scroll loading, hover/focus, dialogs and render-performance changes. [Product behavior](../product/behavior.md) owns expected results. [Testing](testing.md) owns dated observations and the offline harness. [MCP setup](mcp.md) owns shared server configuration.
+Use this workflow for popup startup, tab mounting, catalogs, scroll loading, hover/focus, dialogs and render-performance changes. [Product behavior](../product/behavior.md) owns expected results. [Testing](testing.md) links to dated observations and the offline harness. [MCP setup](mcp.md) owns shared server configuration.
 
 ## React MCP setup
 
@@ -26,7 +26,7 @@ When finished, overlay the ordinary frontend from dist/<browser>_extension back 
 
 For a performance-sensitive UI change, capture the affected scenarios before and after with the same browser, viewport, data size, initial route, cache state and CPU/network settings.
 
-Choose the acceptance metrics before editing. Measure first useful content, the longest blocking task and completion of all results separately. Also observe total main-thread work and final DOM size when rendering is spread across batches. An idle callback can shorten one blocking interval while adding repeated rendering/layout and delaying the complete result. Report each affected metric and retain an experiment only when its measured tradeoff fits the intended interaction. Compare against the fetched current target branch as well as any older task baseline. Repeat normal-build measurements after integrating upstream changes. [Search evidence](testing.md#navigation-search-and-mix-follow-up-november-10-2026)
+Choose the acceptance metrics before editing. Measure first useful content, the longest blocking task and completion of all results separately. Also observe total main-thread work and final DOM size when rendering is spread across batches. An idle callback can shorten one blocking interval while adding repeated rendering/layout and delaying the complete result. Report each affected metric and retain an experiment only when its measured tradeoff fits the intended interaction. Compare against the fetched current target branch as well as any older task baseline. Repeat normal-build measurements after integrating upstream changes. [Search evidence](evidence/navigation.md#navigation-search-and-mix-follow-up-november-10-2026)
 
 - Cold opening on Home, My music, Explore, Radio and Current playlist. Separate the fixed-size startup skeleton, account hydration, first usable response and later catalog data.
 - Warm tab returns. Retained pages should preserve drafts and reuse fresh data while inactive pages stay hidden/inert.
@@ -38,7 +38,7 @@ Start React profiling before the interaction and stop it afterward. Record commi
 
 Repeat the affected interaction in the normal production build using Chrome performance traces. Record paint/interaction/layout metrics, long tasks and request timing independently of React timings. Instrumentation changes execution cost. Use comparable repeated runs to substantiate speedup claims. Heap deltas require repeated controlled collection and equivalent state.
 
-Build/type/lint checks, behavioral tests, React profiling and production browser checks establish different properties. A component can preserve its command behavior while becoming slower or developing visible motion defects. Acceptance for a performance or animation change therefore includes the actual interaction and its user-visible result in the ordinary build. The Mix timing-curve defect was discovered through browser observation after passing tests. [Mix motion evidence](testing.md#mix-motion-correction)
+Build/type/lint checks, behavioral tests, React profiling and production browser checks establish different properties. A component can preserve its command behavior while becoming slower or developing visible motion defects. Acceptance for a performance or animation change therefore includes the actual interaction and its user-visible result in the ordinary build. The Mix timing-curve defect was discovered through browser observation after passing tests. [Mix motion evidence](evidence/navigation.md#mix-motion-correction)
 
 ## Startup performance review
 
@@ -55,7 +55,7 @@ My music mounts its library with the initial feed. Check library-first, legacy-f
 Unopened main pages already stay unmounted. Preserve their existing activation/request graph. Measure a proposed deferred dialog boundary in the real toolbar popup as well as the index.html tab: the rejected host-import experiment was fast in the tab but delayed first settings activation in the popup. Closed dialog managers therefore remain eager.
 LoadingPlaceholder is a passive, theme-token span matching Skeleton's inline geometry. Track/album placeholders use noninteractive containers and VKUI typography. They deliberately omit shimmer, per-rectangle ResizeObserver/position reads and synchronization timers. Even VKUI Skeleton's noAnimation mode still measures position. Preserve dimensions, loading status/inert boundaries and pending-to-content focus while optimizing these trees. The [timer/render regression](../../tests/front/loading-placeholders.test.ts) guards the passive budget.
 
-The existing usage counter starts after window.load, scheduled through requestIdleCallback with a timer fallback. Keep its image out of the initial HTML so an optional external response cannot hold document loading open. Check document load and first usable music separately with a delayed counter; a faster load event alone does not establish faster catalog arrival. [Dated evidence](testing.md#popup-startup-work-november-14-2026) records the controlled delay, production/React comparison and browser-access limits.
+The existing usage counter starts after window.load, scheduled through requestIdleCallback with a timer fallback. Keep its image out of the initial HTML so an optional external response cannot hold document loading open. Check document load and first usable music separately with a delayed counter; a faster load event alone does not establish faster catalog arrival. [Dated evidence](evidence/popup.md#popup-startup-work-november-14-2026) records the controlled delay, production/React comparison and browser-access limits.
 
 ## Track rendering
 
@@ -65,7 +65,7 @@ PlayerSlider coalesces pointer previews to one geometry read/update per animatio
 
 Action subtrees prepare within a 300 px viewport margin after 150 ms of continuous proximity. The callback-only useOnInView hook avoids React commits as rows pass through the margin. Leaving cancels preparation. Pointer entry/down and focus prepare synchronously, and prepared actions stay mounted to preserve dialog triggers, pending operations and local add/delete state. Removed rows, editable rows and environments without IntersectionObserver prepare eagerly. Ref and timer cleanup follow row teardown.
 
-Compare a fresh long queue, rapid first-pass scrolling and a warm second pass. Verify the accessibility snapshot includes the final loaded track before it has been scrolled into view. Verify keyboard focus on an initially unprepared row, retained action state, editor apply/cancel, restore controls and the actual contained action popup. The [controlled regressions](../../tests/front/deferred-track-actions.test.ts) exercise scheduling and teardown. The [dated benchmark](testing.md#deferred-track-actions-and-scroll-november-9-2026) separates synthetic rendering results from authenticated catalog latency.
+Compare a fresh long queue, rapid first-pass scrolling and a warm second pass. Verify the accessibility snapshot includes the final loaded track before it has been scrolled into view. Verify keyboard focus on an initially unprepared row, retained action state, editor apply/cancel, restore controls and the actual contained action popup. The [controlled regressions](../../tests/front/deferred-track-actions.test.ts) exercise scheduling and teardown. The [dated benchmark](evidence/startup.md#deferred-track-actions-and-scroll-november-9-2026) separates synthetic rendering results from authenticated catalog latency.
 
 ## Interaction render isolation
 
@@ -73,7 +73,7 @@ Keep row artist and non-queue action elements stable while only playback changes
 
 For IconButton modes set to none, disable the corresponding hasHover/hasActive state machinery as well. An empty visual class alone still allows VKUI press state and its delayed reset to commit React work. Transport controls keep VKUI semantics/focus and use CSS :active opacity for immediate press feedback. The compositing hint is restricted to three small transport overlays; do not promote every loaded row or action.
 
-getText avoids HTML-document creation for ordinary names. Markup, entities, leading HTML whitespace, CR and NUL retain parser normalization. [Text regressions](../../tests/front/track-text.test.ts) compare the decoder with DOMParser; [render regressions](../../tests/front/render-isolation.test.ts) and [press regressions](../../tests/front/playback-controls.test.ts) distinguish real state updates from redundant work. [Dated evidence](testing.md#player-interaction-render-isolation-november-14-2026) separates React timing, browser work and native click observations.
+getText avoids HTML-document creation for ordinary names. Markup, entities, leading HTML whitespace, CR and NUL retain parser normalization. [Text regressions](../../tests/front/track-text.test.ts) compare the decoder with DOMParser; [render regressions](../../tests/front/render-isolation.test.ts) and [press regressions](../../tests/front/playback-controls.test.ts) distinguish real state updates from redundant work. [Dated evidence](evidence/rendering.md#player-interaction-render-isolation-november-14-2026) separates React timing, browser work and native click observations.
 
 ## Repeated pointer activation
 
@@ -81,7 +81,7 @@ Use trusted native down/up events with click counts 1, 2 and 3 to reproduce doub
 
 Chrome can leave a noncollapsed range containing only a visual newline after double-clicking a decorative SVG. Text-selection guards ignore empty/whitespace ranges and nontext click targets, and check intersection with the actual target rather than the entire row. Keep decorative covers nonselectable. Explicit cover controls must work while a title or the whole row remains selected; a text selection or drag ending on row metadata must still suppress navigation/playback. Retain keyboard activation with selected text. [Selection regressions](../../tests/front/text-selection.test.ts) cover these boundaries.
 
-Mode changes must preserve the repeat button's DOM node and focus. Update its label, icon, accent and description in place instead of mounting a different Tooltip/IconButton subtree per mode. Separate instrumented React recordings from ordinary production traces, and compare input delay, handler duration, layout/style/paint and main-thread work. [Dated repeated-click evidence](testing.md#repeated-clicks-and-mode-ordering-november-14-2026) records the reproduction, burst scenarios and limitations.
+Mode changes must preserve the repeat button's DOM node and focus. Update its label, icon, accent and description in place instead of mounting a different Tooltip/IconButton subtree per mode. Separate instrumented React recordings from ordinary production traces, and compare input delay, handler duration, layout/style/paint and main-thread work. [Dated repeated-click evidence](evidence/rendering.md#repeated-clicks-and-mode-ordering-november-14-2026) records the reproduction, burst scenarios and limitations.
 
 ## Home startup and system appearance
 
@@ -111,7 +111,7 @@ Scope events to the recorded interaction bounds and the selected process/thread.
 
 ## Concurrent rendering and batching
 
-React render duration and a continuous main-thread block are separate metrics. A background transition can render many components across interruptible tasks and commit them together. Splitting the same list into many state updates can repeatedly run layout/effects and delay full completion even when individual React commits are shorter. Compare one deferred transition with fixed batches after expensive action subtrees have already been deferred upstream. Verify first content, full completion, input opportunities, focus, paging and inactive-page behavior. [Three-version evidence](testing.md#three-version-comparison-and-corrections-november-10-2026)
+React render duration and a continuous main-thread block are separate metrics. A background transition can render many components across interruptible tasks and commit them together. Splitting the same list into many state updates can repeatedly run layout/effects and delay full completion even when individual React commits are shorter. Compare one deferred transition with fixed batches after expensive action subtrees have already been deferred upstream. Verify first content, full completion, input opportunities, focus, paging and inactive-page behavior. [Three-version evidence](evidence/navigation.md#three-version-comparison-and-corrections-november-10-2026)
 
 ## Animation correctness and cost
 
@@ -142,4 +142,4 @@ Check dark and light themes against the original for icon hover changes. Use the
 - Home starts legacy and token reads together and preserves the first useful result. A legacy-first block stays pinned while richer groups load below it. A pointer-only token root needs getSection. Catalog continuations remain viewport-driven.
 - A focused hidden arrow, stale tooltip or hover appearance can be a focus/modality defect even when playback and mutation requests succeed.
 
-The [browser testing guide](testing.md#accessibility-and-collage-checks-november-8-2026) and [historical profiling comparison](testing.md#startup-and-interaction-performance-november-8-2026) provide checkpoints and evidence limits.
+The [browser testing guide](manual-checks.md#accessibility-and-keyboard) and [historical profiling comparison](evidence/startup.md#startup-and-interaction-performance-november-8-2026) provide checkpoints and evidence limits.

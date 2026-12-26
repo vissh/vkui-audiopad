@@ -43,4 +43,4 @@ UPDATE runs migration instead of blanket runtime cleanup. Stored playback intent
 - [Atom](../../tests/front/atom.test.ts) and [storage](../../tests/service-worker/storage.test.ts): delayed hydration, removal, failures and rollback
 - [Migrations](../../tests/service-worker/storage-migrations.test.ts): legacy/malformed/repeated/future/failed upgrades, queue preservation and account reset
 
-Browser identity and observed scenarios belong to [testing](../ai/testing.md). Minimum-browser execution, real VK/HLS failures, isolated worker termination and actual extension-store upgrades require their own evidence. Migration v1 does not remove ApplicationState's open Record or replace validation of every stored field.
+Browser identity and observed scenarios belong to the [dated results](../ai/evidence/runtime.md#runtime-boundary-hardening-november-14-2026). Minimum-browser execution, real VK/HLS failures, isolated worker termination and actual extension-store upgrades require their own evidence. Migration v1 does not remove ApplicationState's open Record or replace validation of every stored field.

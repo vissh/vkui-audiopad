@@ -1,6 +1,6 @@
 # ADR 0003: offscreen readiness, idle cleanup and source intent
 
-Status: accepted; controlled lifecycle/transport/Audio regressions are implemented. Live evidence and its exact build scope belong to testing.md.
+Status: accepted; controlled lifecycle/transport/Audio regressions are implemented. Live evidence and its exact build scope belong to the [dated results](../ai/evidence/playback.md#offscreen-lifecycle-follow-up-november-3-2026).
 
 ## Problem
 

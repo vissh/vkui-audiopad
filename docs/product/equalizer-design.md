@@ -34,7 +34,7 @@ The graphic shows band settings rather than a measured acoustic response. Preamp
 
 ## Verification
 
-[UI regressions](../../tests/front/equalizer.test.ts) exercise presets, custom-save/recall, clamping, keyboard bounds, bypass preservation, external settings, conditional disclosure, tab navigation and closing/reopening with the saved personal curve. Live visual evidence belongs to [testing](../ai/testing.md). Processing/storage contracts and CDN limits belong to [ADR 0010](../decisions/0010-equalizer.md).
+[UI regressions](../../tests/front/equalizer.test.ts) exercise presets, custom-save/recall, clamping, keyboard bounds, bypass preservation, external settings, conditional disclosure, tab navigation and closing/reopening with the saved personal curve. Live visual evidence belongs to the [equalizer reports](../ai/evidence/equalizer.md). Processing/storage contracts and CDN limits belong to [ADR 0010](../decisions/0010-equalizer.md).
 
 ## Actual interface
 
@@ -62,6 +62,6 @@ Current-track preparation/unavailable feedback sits in a compact strip above the
 |---|---|
 | ![EQ announcement](images/settings-equalizer-announcement.png) | ![Additional audio access](images/settings-equalizer-access-hint.png) |
 
-[Current-track status](images/settings-track-status.png) is separate from the equalizer controls. These follow-up screenshots use the actual extension UI in an isolated Chromium profile with synthetic state; the earlier authenticated browser evidence is recorded separately in [testing](../ai/testing.md).
+[Current-track status](images/settings-track-status.png) is separate from the equalizer controls. These follow-up screenshots use the actual extension UI in an isolated Chromium profile with synthetic state; the earlier authenticated browser evidence is recorded separately in the [equalizer reports](../ai/evidence/equalizer.md).
 
 The missing-access hint now says “Эквалайзеру нужен доступ”, identifying the affected feature instead of referring vaguely to “this track”. Its server/purpose explanation and all other maintained UI helper messages omit terminal full stops. Theme selection uses a fixed 240 px field/menu so all three options fit, keeping the palette icon and aligned label. [Open theme menu](images/settings-appearance-menu.png) shows the actual dropdown. Failed-source status stays stable while trying presets; normal control edits do not initiate another denied media download.
