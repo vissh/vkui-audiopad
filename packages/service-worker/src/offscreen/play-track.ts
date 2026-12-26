@@ -10,6 +10,11 @@ export const playTrack = async (url: string, volume: number, playbackId: string,
     playbackId,
     url,
     volume,
+    metadata: {
+      title: applicationState.activeTrack?.title ?? '',
+      artist: applicationState.activeTrack?.artist ?? '',
+      artwork: applicationState.activeTrack?.image ?? ''
+    },
     equalizerMixAccess: await equalizerMixAccess(),
     equalizer: equalizer.normalize(applicationState.equalizer)
   }), isCurrent)

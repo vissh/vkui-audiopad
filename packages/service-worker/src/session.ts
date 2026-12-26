@@ -157,8 +157,8 @@ const validOperation = (operation: unknown): operation is commonTypes.SessionOpe
   return false
 }
 
-export const startSessionService = (): void => {
-  const owner = createSessionOwner(retireSessionPlayback)
+export const startSessionService = (offscreen = true): void => {
+  const owner = createSessionOwner(signal => retireSessionPlayback(offscreen, signal))
   sessionClient.setLocalSessionHandler(owner.request)
   const pending = new Map<string, { controller: AbortController, sender: string }>()
   chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse): boolean | undefined => {

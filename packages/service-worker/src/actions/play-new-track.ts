@@ -1,8 +1,8 @@
 import { commonTypes, vkApiClient } from '@vk-audiopad/common'
 import { fetchTrackInfo } from '../fetchers/track-info'
 import { playTrack } from '../offscreen/play-track'
-import { playOrPause } from '../offscreen/play-or-pause'
-import { beginPlayback, commitPlayback, getPlaybackOperation, isLatestPlayback, isRunningPlayback, MAX_FAILED_TRACKS, MAX_TRACK_ATTEMPTS, MAX_PLAYBACK_ATTEMPTS, requestPlayback, waitForPlayback, type PlaybackOperation } from '../playback-operation'
+import { resetAfterFailure } from '../offscreen/setup'
+import { beginPlayback, commitPlayback, getPlaybackOperation, getRequestedPlayback, isLatestPlayback, isRunningPlayback, MAX_FAILED_TRACKS, MAX_TRACK_ATTEMPTS, MAX_PLAYBACK_ATTEMPTS, requestPlayback, waitForPlayback, type PlaybackOperation } from '../playback-operation'
 import { applicationState } from '../state'
 import { hydrateQueue } from './hydrate-queue'
 import { createAudiosIds, sendListenedData } from '../utils'
@@ -11,14 +11,14 @@ const MAX_VK_MIX_HISTORY = 30
 
 export const stopPlayback = async (operation: PlaybackOperation, error: string): Promise<void> => {
   if (!isLatestPlayback(operation)) return
-  const hadPlayer = operation.playbackId != null || applicationState.playbackId != null
   operation.failed = true
   operation.controller.abort()
-  const ownsIntent = requestPlayback(false)
-  const isCurrent = (): boolean => isLatestPlayback(operation) && ownsIntent()
-  if (await commitPlayback(isCurrent, { played: false, playbackRequested: false, playbackId: null, playbackError: error }) && hadPlayer) {
+  requestPlayback(false)
+  // Pause agrees with a terminal stop. Only a new owner or play request supersedes cleanup.
+  const isCurrent = (): boolean => isLatestPlayback(operation) && !getRequestedPlayback()
+  if (await commitPlayback(isCurrent, { played: false, playbackRequested: false, playbackId: null, playbackError: error })) {
     try {
-      await playOrPause(false, isCurrent)
+      await resetAfterFailure(isCurrent)
     } catch {
       console.warn('Player could not be reached after a playback failure')
     }

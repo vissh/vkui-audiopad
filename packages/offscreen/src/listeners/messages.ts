@@ -2,12 +2,12 @@ import { commonTypes, commonUtils, messageValidation, sessionClient, commandClie
 import { changeCurrentTime } from '../handlers/change-current-time'
 import { changeVolume } from '../handlers/change-volume'
 import { playOrPause } from '../handlers/play-or-pause'
-import { playTrack } from '../handlers/play-track'
+import { destroyPlayer, playTrack, reportPlayerError } from '../handlers/play-track'
 import { getPlayerSnapshot } from '../player-snapshot'
 import { sendMessage } from '../send-message'
 import { noteActivity } from '../activity'
 import { changeEqualizer } from '../equalizer'
-import { reportPlayerError } from './player-events'
+import { setMediaSessionMetadata } from '../media-session'
 
 export const startListeningMessages = (): void => {
   const receive = (message: unknown, respond?: (reply: commonTypes.CommandReply) => void): boolean | undefined => {
@@ -17,8 +17,8 @@ export const startListeningMessages = (): void => {
     if (!messageValidation.isRuntimeMessage(message)) { if (requestId !== '') fail(); return }
     const request = requestId !== '' && messageValidation.isPlayerCommand(message)
     if (request && (typeof message.expiresAt !== 'number' || !Number.isFinite(message.expiresAt) || message.expiresAt < Date.now() || message.expiresAt > Date.now() + 31_000)) { fail(); return }
-    void messageHandler(message).then(() => {
-      if (request) respond?.({ requestId, ok: true, outcome: 'handled' })
+    void messageHandler(message).then(outcome => {
+      if (request) respond?.({ requestId, ok: true, outcome })
     }).catch(() => {
       if (request) fail()
       else console.warn('Player command failed')
@@ -34,9 +34,9 @@ export const startListeningMessages = (): void => {
   })
 }
 
-const messageHandler = async (message: commonTypes.Message): Promise<void> => {
+const messageHandler = async (message: commonTypes.Message): Promise<commonTypes.CommandOutcome> => {
   if (message.target !== commonTypes.MessageTarget.OFFSCREEN || message.type === commonTypes.MessageType.COMMAND_REPLY) {
-    return
+    return 'ignored'
   }
 
   if (message.type !== commonTypes.MessageType.GET_PLAYER_SNAPSHOT) noteActivity()
@@ -50,23 +50,29 @@ const messageHandler = async (message: commonTypes.Message): Promise<void> => {
         snapshot: getPlayerSnapshot()
       }).catch(() => { console.warn('Player snapshot could not be delivered') })
       break
-    case commonTypes.MessageType.PLAY_TRACK:
-      changeEqualizer(message.equalizer, false, message.equalizerMixAccess === true)
-      void playTrack(message.url, message.volume, message.playbackId).catch(() => { reportPlayerError(message.playbackId) })
+    case commonTypes.MessageType.RESET_PLAYER:
+      destroyPlayer()
       break
+    case commonTypes.MessageType.PLAY_TRACK: {
+      changeEqualizer(message.equalizer, false, message.equalizerMixAccess === true)
+      const playing = playTrack(message.url, message.volume, message.playbackId)
+      setMediaSessionMetadata(message.metadata)
+      void playing.catch(() => { reportPlayerError(message.playbackId) })
+      break
+    }
     case commonTypes.MessageType.CHANGE_EQUALIZER:
       changeEqualizer(message.value, message.retry === true, message.equalizerMixAccess === true)
       break
     case commonTypes.MessageType.PLAY_OR_PAUSE:
-      playOrPause(message.played)
-      break
+      return playOrPause(message.played)
     case commonTypes.MessageType.CHANGE_VOLUME:
       changeVolume(message.value)
       break
     case commonTypes.MessageType.CHANGE_CURRENT_TIME:
-      changeCurrentTime(message.value)
+      changeCurrentTime(message.value, message.playbackId)
       break
     default:
       commonUtils.assertUnreachable(message)
   }
+  return 'handled'
 }

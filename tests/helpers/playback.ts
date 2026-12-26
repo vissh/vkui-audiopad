@@ -50,6 +50,7 @@ export const playbackHarness = async (initial: Partial<commonTypes.ApplicationSt
   const fetchQueue = vi.fn(async (value: commonTypes.Playlist, _signal?: AbortSignal): Promise<commonTypes.AudioTuple[]> => value.tracks.map(item => [item.id, item.accessKey]))
   const fetchMix = vi.fn(async (_signal?: AbortSignal) => track('1_100'))
   const play = vi.fn(async (..._args: unknown[]) => {})
+  const reset = vi.fn(async () => {})
   const pause = vi.fn(async (..._args: unknown[]) => {})
   if (options.realState === true) vi.doUnmock('../../packages/service-worker/src/state')
   else vi.doMock('../../packages/service-worker/src/state', () => ({ applicationState: state }))
@@ -57,9 +58,14 @@ export const playbackHarness = async (initial: Partial<commonTypes.ApplicationSt
   vi.doMock('../../packages/service-worker/src/fetchers/audio-ids-by-source', () => ({ fetchAudiosIdsBySource: fetchQueue }))
   vi.doMock('../../packages/service-worker/src/fetchers/listened-data', () => ({ fetchListenedData: vi.fn(async () => {}) }))
   if (options.realTransport === true) {
+    vi.doUnmock('../../packages/service-worker/src/offscreen/setup')
     vi.doUnmock('../../packages/service-worker/src/offscreen/play-track')
     vi.doUnmock('../../packages/service-worker/src/offscreen/play-or-pause')
   } else {
+    vi.doMock('../../packages/service-worker/src/offscreen/setup', async importOriginal => ({
+      ...await importOriginal<typeof import('../../packages/service-worker/src/offscreen/setup')>(),
+      resetAfterFailure: reset
+    }))
     vi.doMock('../../packages/service-worker/src/offscreen/play-track', () => ({ playTrack: play }))
     vi.doMock('../../packages/service-worker/src/offscreen/play-or-pause', () => ({ playOrPause: pause }))
   }
@@ -70,7 +76,7 @@ export const playbackHarness = async (initial: Partial<commonTypes.ApplicationSt
   const { playNewTrack } = await import('../../packages/service-worker/src/actions/play-new-track')
   const { nextTrack, previousTrack } = await import('../../packages/service-worker/src/actions/next')
   const runtimeState = options.realState === true ? (await import('../../packages/service-worker/src/state')).applicationState : state
-  return { ...browser, state: runtimeState, fetchTrack, fetchQueue, fetchMix, play, pause, playNewTrack, nextTrack, previousTrack }
+  return { ...browser, state: runtimeState, fetchTrack, fetchQueue, fetchMix, play, pause, reset, playNewTrack, nextTrack, previousTrack }
 }
 
 export const clearPlaybackMocks = () => {
@@ -79,6 +85,7 @@ export const clearPlaybackMocks = () => {
     '../../packages/service-worker/src/fetchers/track-info',
     '../../packages/service-worker/src/fetchers/audio-ids-by-source',
     '../../packages/service-worker/src/fetchers/listened-data',
+    '../../packages/service-worker/src/offscreen/setup',
     '../../packages/service-worker/src/offscreen/play-track',
     '../../packages/service-worker/src/offscreen/play-or-pause',
     '@vk-audiopad/common'
