@@ -117,6 +117,7 @@ const resolveTrack = async (operation: PlaybackOperation): Promise<[commonTypes.
     let index = operation.trackId == null ? 0 : operation.audiosIds.findIndex(([id]) => id === operation.trackId)
     const exhausted = operation.trackId != null && (operation.trackAttempts.get(operation.trackId) ?? 0) >= MAX_TRACK_ATTEMPTS
     if (exhausted) {
+      operation.mediaFailures = 0
       index = nextUnvisitedIndex(operation, index)
       operation.trackId = operation.audiosIds[index]?.[0] ?? null
     }
@@ -158,7 +159,7 @@ const resolveTrack = async (operation: PlaybackOperation): Promise<[commonTypes.
       try {
         const track = playlist.isRadio
           ? playlist.tracks.find(item => item.id === candidate[0]) ?? null
-          : await fetchTrackInfo(applicationState.userId, candidate[0], candidate[1], controller.signal)
+          : await fetchTrackInfo(applicationState.userId, candidate[0], candidate[1], controller.signal, playlist.isVkMix ? 0 : operation.mediaFailures)
         if (!isRunningPlayback(operation)) return null
         if (track != null && track.url.length > 0) return [track, index]
       } catch (error) {
