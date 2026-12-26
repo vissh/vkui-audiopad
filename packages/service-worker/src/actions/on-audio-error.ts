@@ -7,6 +7,7 @@ export const onError = async (playbackId: string, playedSeconds = 0): Promise<vo
   if (!isCurrentPlayer(playbackId)) return
   const operation = getPlaybackOperation() ?? restorePlayback(playbackId)
   if (operation == null) return
+  operation.mediaFailures++
   if (!operation.retryBudgetRenewed && playedSeconds >= MIN_PLAYED_SECONDS_FOR_FRESH_BUDGET && operation.trackId != null) {
     operation.retryBudgetRenewed = true
     operation.visited = new Set([operation.trackId])

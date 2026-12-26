@@ -28,6 +28,12 @@ Tokens are obtained from cookies through POST login.vk.ru/?act=web_token with ve
 
 Token methods follow [ADR 0008](../decisions/0008-vk-api-errors.md): errors reject, one 15-second budget, at most one HTTP 401/error-5 refresh/retry, no GET body and no blind replay on network/429/5xx/format/timeout. Validate each mutation's successful payload too. [ADR 0009](../decisions/0009-session-owner.md) owns shared refresh and token-method session epochs; legacy/account-wide isolation remains separate work.
 
+## Playback sources
+
+The [track resolver](../../packages/service-worker/src/fetchers/track-info.ts) reads the first audio tuple from the legacy `reload_audios` response. Its primary URL can resolve successfully while the media server returns an HTTP error. The same tuple can include `audio_streams` inside `AudioTupleIndex.EXTRA` (index 12), observed as JSON text in the response and a parsed object on the website.
+
+For [media retries](../decisions/0001-playback-operations.md#attempt-limits), use only the matching recording's `mp3` entry. Its `url` and `fallback_url` can play directly even without a file extension. Accept HTTPS on okcdn.ru or its subdomains with no embedded credentials or custom port. Keep the stream list out of storage, logs and fixtures containing real data. The [existing equalizer permission rules](../decisions/0010-equalizer.md#media-safety) apply to these sources.
+
 ## Opaque catalog tokens
 
 Catalog section tokens use an opaque alphabet such as PUl... and [\w-]+. The token is section_id for both API families. Server HTML for /music/catalog/* and /artist/* is a SPA shell and no longer contains sectionId.

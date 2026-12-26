@@ -4,6 +4,12 @@
 
 These observations apply to the builds and scenarios recorded below.
 
+## Direct MP3 recovery (December 26, 2026)
+
+In a dedicated authenticated Firefox 162 profile, an extension tab built from the tree merged as `0fd6ea2` skipped a track in “Моя музыка”. Three accepted source commands each produced a native media error at zero played seconds. A separate Audio probe returned error code 4 and the media request returned HTTP 504. The website played the same recording. Both direct MP3 URLs in the matching legacy response advanced native playback independently.
+
+With the updated service worker (SHA-256 prefix `3774ac5567be`), the first native source still failed. The next attempt played the selected recording through okcdn.ru. Time advanced to five seconds and the Media Session title matched. On a repeat run, immediate pause and resume preserved the playback ID and advanced from three to six seconds. Next selected another track and advanced to two seconds. Music was paused afterward. A longer pause in a separate check resulted in a new playback ID on resume. This run covered the Firefox extension tab with EQ off. Other browsers, toolbar popup behavior and long-pause position retention were outside its scope.
+
 ## Live run: November 3, 2026
 
 Chrome DevTools MCP 1.12.0, Chrome/156.0.0.0, local working tree, extension 3.3.8. Loaded front assets/index-B-qD-COf.js matched the fresh build; offscreen was offscreen_assets/app-BNdBQXcL.js. This was an authenticated personal-session run, not offline e2e or proof of release readiness.
