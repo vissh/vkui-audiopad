@@ -38,7 +38,7 @@ const firefoxValues = {
 
 const commonManifest = {
   "author": "Denis Matveev <unsumulum@gmail.com>",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "manifest_version": 3,
   "minimum_chrome_version": "116",
   "icons": {
