@@ -1,6 +1,6 @@
 # VK Audiopad gallery
 
-[Store descriptions and upload instructions](../CHROMEWEBSTORE.md) · [Interactive tour](https://audiopad.ru/)
+[Player overview](../docs/product/images/audiopad-mosaic.png) · [Store descriptions and upload instructions](../CHROMEWEBSTORE.md) · [Interactive tour](https://audiopad.ru/)
 
 ## Chrome Web Store
 

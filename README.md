@@ -21,7 +21,7 @@ VK supplies the music catalog and requires an authenticated browser session. [Pr
 
 ## Screenshots
 
-[![Home with VK Mix and One More Time by Daft Punk playing](https://audiopad.ru/assets/player.webp)](https://audiopad.ru/)
+[![VK Audiopad showing VK Mix, playlists, an artist page, similar tracks, new releases and the equalizer](./docs/product/images/audiopad-mosaic.png)](https://audiopad.ru/)
 
 [Explore the player](https://audiopad.ru/) · [View all screenshots and store artwork](https://github.com/vissh/vkui-audiopad/tree/master/screenshots)
 
