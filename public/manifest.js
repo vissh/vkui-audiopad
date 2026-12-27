@@ -3,6 +3,8 @@ const { argv, stdout } = require('node:process');
 const optionalAudioHosts = ["https://*.okcdn.ru/*"];
 
 const chromeValues = {
+  "name": "VK Audiopad — бесплатный плеер для VK Музыки без рекламы",
+  "description": "Весь каталог музыки ВКонтакте без ограничений по времени. Управляйте фоновым воспроизведением с системной панели или медиаклавишами",
   "optional_host_permissions": optionalAudioHosts,
   "background": {
     "service_worker": "service-worker.js",
@@ -16,6 +18,8 @@ const chromeValues = {
 }
 
 const firefoxValues = {
+  "name": "VK Audiopad — плеер для VK Музыки без рекламы",
+  "description": "Бесплатный доступ ко всему каталогу музыки ВКонтакте без ограничений по времени. Плеер работает в фоне без открытой вкладки VK. Управление с системной панели и медиаклавишами, 10-полосный эквалайзер, плейлисты, радио и тексты песен",
   "optional_permissions": optionalAudioHosts,
   "browser_specific_settings": {
     "gecko": {
@@ -33,8 +37,6 @@ const firefoxValues = {
 }
 
 const commonManifest = {
-  "name": "vk audiopad – VK Музыка бесплатно без рекламы",
-  "description": "С плеером для ВК Музыки, вы можете слушать музыку из ВКонтакте бесплатно и без рекламы",
   "author": "Denis Matveev <unsumulum@gmail.com>",
   "version": "3.4.3",
   "manifest_version": 3,

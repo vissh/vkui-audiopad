@@ -29,7 +29,7 @@ For version `3.3.10`, the output is:
 | `release.json` | Version, `v3.3.10` tag, exact commit and build toolchain identity. |
 | `SHA256SUMS` | SHA-256 hashes of the three ZIPs and release.json. |
 
-The source ZIP is explicitly attached in addition to GitHub's automatic source downloads. Neither source archive contains node_modules or generated distributions. Store-specific declarations, listing information and review still happen in the store dashboards; a successful workflow does not establish store acceptance. See [testing](ai/testing.md) for authenticated/manual browser checks before submission.
+The source ZIP is explicitly attached in addition to GitHub's automatic source downloads. Neither source archive contains node_modules or generated distributions. The [store listing guide](../CHROMEWEBSTORE.md) covers the Chrome and Firefox descriptions and Chrome permission justifications. Store-specific declarations, listing information and review still happen in the store dashboards; a successful workflow does not establish store acceptance. See [testing](ai/testing.md) for authenticated/manual browser checks before submission.
 
 ## Failures and retries
 

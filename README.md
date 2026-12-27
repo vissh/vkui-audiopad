@@ -19,6 +19,12 @@ VK supplies the music catalog and requires an authenticated browser session. [Pr
 - [Chrome Web Store](https://chromewebstore.google.com/detail/plclpmphdjmdgmdpfkcmdkmohgpfecip)
 - [Add-ons for Firefox](https://addons.mozilla.org/ru/firefox/addon/vkaudiopad/)
 
+## Screenshots
+
+[![Home with VK Mix and One More Time by Daft Punk playing](https://audiopad.ru/assets/player.webp)](https://audiopad.ru/)
+
+[Explore the player](https://audiopad.ru/) · [View all screenshots and store artwork](https://github.com/vissh/vkui-audiopad/tree/master/screenshots)
+
 ## Development
 
 Use Node from [.node-version](./.node-version) and the npm version in `packageManager` in [package.json](./package.json). CI and Docker use these same pins. Newer Node patch/minor versions within the same major are supported; use the exact reference version when reproducing CI. Commands below target macOS/Linux (or a Linux environment on Windows).
