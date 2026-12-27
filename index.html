@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <title>VK Audiopad — плеер для VK Музыки без рекламы в Chrome и Firefox</title>
-  <meta name="description" content="Слушайте музыку ВКонтакте без рекламы и открытой вкладки VK. Бесплатное расширение для Chrome и Firefox с 10-полосным эквалайзером, текстами песен и горячими клавишами.">
+  <meta name="description" content="Слушайте VK Музыку без рекламы и открытой вкладки ВКонтакте. Бесплатный плеер с открытым кодом для Chrome и Firefox, эквалайзером и горячими клавишами.">
   <link rel="canonical" href="https://audiopad.ru/">
   <meta name="robots" content="max-image-preview:large">
   <meta property="og:site_name" content="VK Audiopad">
@@ -53,7 +53,9 @@
         "operatingSystem": "Windows, macOS, Linux",
         "softwareRequirements": "Google Chrome или Mozilla Firefox",
         "inLanguage": "ru",
-        "description": "Бесплатный плеер для VK Музыки без рекламы. Слушайте музыку ВКонтакте в фоновом режиме, переключайте треки горячими клавишами и настраивайте 10-полосный эквалайзер.",
+        "description": "Бесплатный плеер с открытым исходным кодом для VK Музыки без рекламы. Слушайте музыку ВКонтакте в фоновом режиме, переключайте треки горячими клавишами и настраивайте 10-полосный эквалайзер.",
+        "license": "https://github.com/vissh/vkui-audiopad/blob/master/LICENSE",
+        "isAccessibleForFree": true,
         "image": "https://audiopad.ru/assets/audiopad-icon.png",
         "screenshot": [
           "https://audiopad.ru/assets/player.webp",
@@ -119,6 +121,7 @@
     <nav id="navigation" aria-label="Навигация по сайту">
       <a href="#screens">Интерфейс</a>
       <a href="#features">Возможности</a>
+      <a href="#performance">Скорость</a>
       <a href="#faq">Вопросы</a>
     </nav>
     <div class="utilities">
@@ -136,7 +139,11 @@
   <main id="main">
     <section class="shell hero">
       <div class="hero-copy">
-        <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#signal"/></svg>Бесплатное расширение</p>
+        <div class="eyebrow">
+          <svg class="icon" aria-hidden="true"><use href="#signal"/></svg>
+          Бесплатно <span aria-hidden="true">·</span>
+          <a href="#source">Открытый код <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
         <h1><span>VK Музыка</span> <span>без рекламы</span></h1>
         <p class="motto">Вкладка закрыта. Музыка играет</p>
         <p class="intro">Включайте свои плейлисты ВКонтакте прямо с&nbsp;панели браузера</p>
@@ -402,6 +409,73 @@
           <h3>Тексты песен</h3>
           <p>Забыли слова второго куплета? Нажмите на&nbsp;значок текста в&nbsp;плеере. Он появится, если у&nbsp;VK есть слова песни</p>
         </article>
+      </div>
+    </section>
+
+    <section class="shell section performance" id="performance" aria-labelledby="speed-title">
+      <h2 id="speed-title">Меньше ждать. <span>Больше слушать</span></h2>
+      <p class="comparison-intro">Открыли «Главную» в&nbsp;двух вкладках Chrome. В&nbsp;одной — VK&nbsp;Audiopad, в&nbsp;другой — сайт VK&nbsp;Музыки</p>
+
+      <div class="measurements">
+        <article>
+          <h3><strong>3,8×</strong> быстрее можно выбрать трек после перезагрузки</h3>
+          <dl>
+            <div style="--value: 26.04%"><dt>VK Audiopad</dt><dd>0,66 с</dd></div>
+            <div><dt>VK Музыка</dt><dd>2,52 с</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h3><strong>76%</strong> меньше памяти занимает процесс вкладки</h3>
+          <dl>
+            <div style="--value: 23.94%"><dt>VK Audiopad</dt><dd>235 МиБ</dd></div>
+            <div><dt>VK Музыка</dt><dd>982 МиБ</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h3><strong>8,7×</strong> быстрее можно вернуться на&nbsp;«Главную»</h3>
+          <dl>
+            <div style="--value: 11.52%"><dt>VK Audiopad</dt><dd>15,2 мс</dd></div>
+            <div><dt>VK Музыка</dt><dd>132 мс</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <details class="method">
+        <summary>Как мы измеряли</summary>
+        <div class="method-copy">
+          <p>27 декабря 2026 года мы сравнили оба плеера в&nbsp;Chrome&nbsp;159 на&nbsp;компьютере с&nbsp;Apple M4 Pro. Использовали один аккаунт и&nbsp;обычный кэш. Для каждого показателя взяли медиану пяти пар замеров</p>
+          <p>Засекали время до момента, когда уже можно нажать кнопку воспроизведения. Начало звука не&nbsp;измеряли. Возврат проверяли из&nbsp;«Моей музыки», когда оба раздела уже открывали в&nbsp;этом сеансе</p>
+          <p>Память измеряли отдельно через 5,7&nbsp;с после открытия. Сравнили резидентную память (RSS) процесса отрисовки каждой вкладки. Фоновые процессы и&nbsp;общий расход памяти браузера в&nbsp;сравнение не&nbsp;входили</p>
+          <p>Результат зависит от устройства, сети и&nbsp;действия. Например, при вводе нового запроса сайт показал первый трек раньше плеера — за&nbsp;1,82&nbsp;с против 2,41&nbsp;с</p>
+        </div>
+        <div class="references">
+          <a class="text-link" href="https://github.com/vissh/vkui-audiopad/blob/9e2ddcbc4f5f233701f7430826275a982fc2d61c/docs/ai/evidence/rendering.md#separate-site-comparison">Методика на GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="text-link" href="assets/measurements.csv" download>Скачать замеры в CSV <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </details>
+    </section>
+
+    <section class="shell section source" id="source" aria-labelledby="source-title">
+      <div class="source-art" aria-hidden="true">
+        <svg viewBox="0 0 360 196" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <defs>
+            <linearGradient id="code-spectrum" x1="24" x2="336" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#168cff"/><stop offset=".52" stop-color="#a284ff"/><stop offset="1" stop-color="#f45fff"/>
+            </linearGradient>
+          </defs>
+          <g transform="translate(17 0) skewX(-10)" stroke="url(#code-spectrum)">
+            <path d="M79 40 21 98l58 58M281 40l58 58-58 58" stroke-width="21"/>
+            <path d="M118 86v24m31-44v64m31-105v146m31-121v96m31-66v36" stroke-width="17"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h2 id="source-title">Открытый код</h2>
+        <p>Посмотрите, какие данные плеер получает от&nbsp;ВКонтакте и&nbsp;что хранит в&nbsp;браузере. На&nbsp;GitHub можно предложить улучшение или собрать свою версию VK&nbsp;Audiopad</p>
+        <div class="references">
+          <a class="text-link" href="https://github.com/vissh/vkui-audiopad">Исходный код на GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="text-link" href="https://github.com/vissh/vkui-audiopad/blob/master/LICENSE">Лицензия MIT <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
       </div>
     </section>
 

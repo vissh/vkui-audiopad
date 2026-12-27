@@ -86,7 +86,7 @@ h3 { font-size: clamp(1.25rem, .84rem + .72vw, 1.5rem); line-height: 1.12; lette
 .identity { position: relative }
 .brand { gap: .7rem; color: var(--text); font-size: 1.36rem; font-weight: 700; letter-spacing: -.045em; white-space: nowrap }
 .brand img { width: 2.4rem }
-nav { gap: clamp(1.35rem, 3vw, 3.2rem); color: #c4c3cb; font-size: .95rem; font-weight: 500 }
+nav { gap: clamp(1rem, 2.4vw, 2.6rem); color: #c4c3cb; font-size: .95rem; font-weight: 500 }
 nav a { position: relative; display: flex; align-items: center; min-height: 2.75rem }
 nav a[aria-current] { color: white }
 nav a::after {
@@ -130,6 +130,9 @@ nav a:hover, .github:hover, footer a:hover { color: #fff }
   font-weight: 600;
 }
 .eyebrow .icon { width: 1.7rem; height: 1.5rem; color: var(--pink) }
+.eyebrow a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin-block: -.625rem }
+.eyebrow a .icon { width: 1.05em; height: 1.05em; color: var(--accent) }
+.eyebrow a:hover { color: var(--accent) }
 h1 { font-size: clamp(2.7rem, .45rem + 4.93vw, 5rem); font-weight: 860; margin: 1.55rem 0 1.75rem }
 h1 span { display: block; width: fit-content; max-width: 100% }
 h1 span:last-child, .not-found h1 {
@@ -429,6 +432,75 @@ html:has(.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable }
 .benefits article:nth-child(even) .icon { color: var(--pink) }
 .benefits p { margin-top: .8rem; letter-spacing: -.01em }
 
+/* Home measurements */
+.performance h2 span, .measurements strong {
+  color: var(--pink);
+  background: linear-gradient(108deg, #269bff 4%, #9983ff 51%, var(--pink) 96%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.performance h2 span { display: inline-block; padding-right: .05em }
+.comparison-intro, .source p { margin-top: 1.4rem; font-size: clamp(1rem, .8rem + .44vw, 1.17rem) }
+.measurements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2rem, 5.5vw, 5.5rem);
+  margin-block: clamp(2.75rem, 5vw, 4.5rem) 2.5rem;
+}
+.measurements article { display: flex; flex-direction: column; justify-content: space-between; gap: 1.75rem }
+.measurements h3 { font-weight: 560; line-height: 1.25; text-wrap: balance; letter-spacing: -.03em }
+.measurements strong {
+  display: block;
+  width: fit-content;
+  font-size: clamp(3.8rem, 7.5vw, 7.4rem);
+  letter-spacing: -.047em;
+  line-height: 1;
+  transform: skewX(-9deg) scaleY(1.12);
+  font-weight: 840;
+  margin: 0 0 1.5rem -.035em;
+  padding-right: .1em;
+}
+.measurements dl { margin: 0; display: grid; gap: 1.1rem; font-size: .93rem }
+.measurements dl div { display: grid; grid-template-columns: 1fr auto; gap: .55rem }
+.measurements dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums }
+.measurements dl div:last-child { color: #c0beca }
+.measurements dl div::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: .75rem;
+  background: var(--spectrum) 0 0 / var(--value) 100% no-repeat, #24242b;
+  mask-image: repeating-linear-gradient(90deg, black 0 4px, transparent 4px 6px);
+  transform: skewX(-9deg);
+}
+.measurements dl div:last-child::after { background: #777685 }
+.method { border-block: 1px solid var(--line) }
+.method-copy { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5% }
+.references { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1.6rem }
+.method .references { padding-bottom: 1rem }
+.method .text-link { margin-top: 0 }
+
+/* Source code */
+.source {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 6%;
+  align-items: center;
+  border-top: 0;
+  scroll-margin-top: 3rem;
+  padding-top: 1rem;
+}
+.source-art {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  background: radial-gradient(ellipse closest-side at 38% 48%, #0077ff42, transparent),
+              radial-gradient(ellipse closest-side at 65% 52%, #f45fff38, transparent);
+}
+.source-art svg { width: 75%; max-width: 22rem; overflow: visible }
+.source p { max-width: 48ch }
+.source .references { margin-top: 1.2rem }
+.source .references a { margin-top: 0 }
+
 /* Help and installation */
 .faq { display: grid; grid-template-columns: 32% 1fr; gap: 6%; align-items: start }
 .text-link, footer a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem }
@@ -522,7 +594,7 @@ footer span { margin-right: auto }
 @media (max-width: 61.25em) {
   .brand { font-size: 1.16rem }
   .brand img { width: 2.1rem }
-  nav { font-size: .85rem }
+  nav { font-size: .85rem; gap: 1rem }
   .utilities { gap: .3rem }
   .install-link { padding-inline: .95rem }
   .actions { gap: .5rem }
@@ -561,7 +633,7 @@ footer span { margin-right: auto }
   :root { --shell: min(90%, 38rem) }
   :root { --bar: 4rem }
   .masthead { --shell: 90%; flex-wrap: wrap; gap: 0 }
-  nav { order: 3; width: 100%; justify-content: space-between }
+  nav { order: 3; width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 0 .5rem }
   .enhanced nav { display: none }
   .enhanced nav.open {
     position: absolute;
@@ -608,6 +680,14 @@ footer span { margin-right: auto }
   .listen { margin-top: 1.4rem }
   .mixer { padding: 1.2rem }
   .bands input { height: 9.5rem }
+  .measurements { grid-template-columns: 100%; gap: 2.3rem }
+  .measurements article { gap: 1.2rem }
+  .measurements h3 { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 5% }
+  .measurements strong { margin: 0; font-size: clamp(2.5rem, 10.7vw, 5.4rem) }
+  .measurements dl { gap: .9rem }
+  .method-copy { grid-template-columns: 100% }
+  .source.section { padding-top: 0; grid-template-columns: 100%; gap: 1.8rem }
+  .source-art svg { width: 45% }
   .faq { grid-template-columns: 100%; gap: 1.8rem }
   .faq h2 br { display: none }
   .faq .text-link { margin-top: .6rem }
@@ -627,6 +707,14 @@ footer span { margin-right: auto }
   .motto { font-size: clamp(1rem, .5rem + 2.65vw, 1.25rem) }
   .intro { font-size: 1rem; line-height: 1.45; width: min(100%, 23.5rem); margin-top: .4rem }
   .eyebrow { gap: .5rem; font-size: .67rem }
+  .measurements { margin-block: 2rem }
+  .measurements h3 { font-size: clamp(.98rem, .62rem + 1.7vw, 1.18rem) }
+  .measurements dl { font-size: .86rem }
+  .measurements dl div { gap: .35rem }
+  .measurements dl div::after { height: .55rem }
+  .references { column-gap: 1rem; font-size: .9rem }
+  .source-art svg { width: 56% }
+  .comparison-intro, .source p { margin-top: 1rem }
   .eyebrow .icon { width: 1.33rem }
   .button { flex: auto; padding: .76rem .82rem; font-size: .89rem; gap: .4rem; min-height: 3.1rem }
   .button img { width: 1.32rem }
@@ -823,6 +911,9 @@ footer span { margin-right: auto }
 /* Narrow viewports and enlarged browser text */
 @media (max-width: 19.9em) {
   body { overflow-wrap: anywhere }
+  .measurements h3 { grid-template-columns: 1fr; gap: .6rem }
+  .measurements dl div { grid-template-columns: 1fr; gap: .25rem }
+  .eyebrow { flex-wrap: wrap }
   .brand { white-space: normal }
   .masthead { gap: .5rem; padding-block: .65rem }
   .utilities { margin-left: auto }
@@ -861,7 +952,8 @@ footer span { margin-right: auto }
   .playing .beat { filter: drop-shadow(0 0 7px #ce8aff); opacity: 1 }
 }
 @media (forced-colors: active) {
-  h1 span, .not-found h1 { -webkit-text-fill-color: currentColor }
+  h1 span, .not-found h1, .performance h2 span, .measurements strong { -webkit-text-fill-color: currentColor }
+  .measurements dl div::after { display: none }
   .play, .round, .tracklist [aria-current] { border: 2px solid ButtonText }
   .tracklist [aria-current] { text-decoration: underline }
   .seek input, .bands input { opacity: 1; appearance: auto }
