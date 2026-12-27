@@ -10,7 +10,8 @@ import { PlayPlaylistButton } from '@/features/play-or-pause-album'
 import { useTrackPlayback } from '@/entities/active-track'
 import { AlbumAuthor, AlbumCoverButton, AlbumTitle } from '@/entities/album'
 import { getTrackState, TrackImage } from '@/entities/track'
-import { fetchPlaylist } from '@/shared/api'
+import { catalogStaleTime, fetchPlaylist } from '@/shared/api'
+import { useNearbyImage } from '@/shared/lib/use-nearby-image'
 import { openAlbumsPage, openPlaylistPage } from '@/shared/model'
 import { type Album } from '@/shared/types'
 import { HorizontalScroll } from '@/shared/ui/horizontal-scroll'
@@ -49,6 +50,7 @@ const ListeningCard = ({ userId, album }: { userId: string, album: Album }) => {
     queryKey: ['listeningPreview', userId, album.ownerId, album.id, album.blockId],
     queryFn: async ({ signal }) => await fetchPlaylist({ fromId: userId, playlist: album }, signal),
     enabled: album.tracks.length === 0 && inView,
+    staleTime: catalogStaleTime,
     retry: false,
     networkMode: 'always',
     refetchOnWindowFocus: false
@@ -58,12 +60,13 @@ const ListeningCard = ({ userId, album }: { userId: string, album: Album }) => {
   const match = [album.infoLine, album.authorLine].map(value => matchPercentage.exec(value)).find(value => value != null)
   const authorName = matchPercentage.test(album.authorName) ? '' : album.authorName
   const hasCover = album.coverUrl.length > 0 && failedCover !== album.coverUrl
+  const { ref: coverRef, ready, prepare } = useNearbyImage(!hasCover)
   const openAlbum = () => { openPlaylistPage(userId, playlist) }
 
   return (
     <Card getRootRef={ref} Component='article' mode='outline-tint' className='vkap_listening_card' aria-label={album.title}>
-      <div className={`vkap_listening_cover vkap_album_cover_static${hasCover ? ' vkap_listening_cover_with_image' : ''}`}>
-        {hasCover && <img src={album.coverUrl} alt='' loading='lazy' onError={() => { setFailedCover(album.coverUrl) }} />}
+      <div ref={coverRef} onFocusCapture={prepare} className={`vkap_listening_cover vkap_album_cover_static${hasCover ? ' vkap_listening_cover_with_image' : ''}`}>
+        {hasCover && ready && <img src={album.coverUrl} alt='' loading='lazy' onError={() => { setFailedCover(album.coverUrl) }} />}
         <AlbumCoverButton title={album.title} onClick={openAlbum} />
         <div className='vkap_listening_actions'><FollowIcon album={album} /><PlayPlaylistButton userId={userId} album={album} /></div>
         {match != null && <span className='vkap_listening_match'><strong>{match[1]}%</strong> · совпадение с вашим вкусом</span>}
@@ -90,7 +93,7 @@ const ListeningTrack = memo(function ListeningTrack ({ track, playlist }: { trac
       Component='button'
       type='button'
       className='vkap_listening_track'
-      before={<TrackImage imageSrc={track.image} trackState={state} />}
+      before={<TrackImage imageSrc={track.image} artwork={track.artwork} trackState={state} />}
       subtitle={track.artist}
       after={<Footnote className='vkap_listening_duration'>{commonUtils.toHHMMSS(track.duration)}</Footnote>}
       disabled={state === 'disabled'}

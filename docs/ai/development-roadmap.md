@@ -33,7 +33,9 @@ Lyrics follow-up: the player now exposes an availability-gated VKUI reader using
 
 The [November 10 queue follow-up](evidence/startup.md#selectable-metadata-and-large-queues-november-10-2026) records selection-safe metadata actions, offscreen layout experiments and cooperative initial queue mounting. Controlled focus/state/paging checks and synthetic Chrome runs at 4x/10x CPU cover that scope. Final DOM size, sustained memory use and real low-end hardware acceptance remain open.
 
-The [navigation, search and Mix follow-up](evidence/navigation.md#navigation-search-and-mix-follow-up-november-10-2026) adds activity-scoped navigation subscriptions, CSS Mix artwork and support for Mix tracks without structured artists. Incremental search groups were subsequently removed after the [three-version comparison](evidence/navigation.md#three-version-comparison-and-corrections-november-10-2026) confirmed slower full results. Queue rendering now defers the remaining loaded rows in one transition. Physical low-end hardware and Firefox interaction timing remain open.
+The [December 27 rendering follow-up](evidence/rendering.md#queue-size-and-retained-page-data-december-27-2026) covers large queues, editing, history, pagination and image selection. The list still exposes all loaded track controls to find-in-page and assistive technologies. Full rendering and retained memory continue to grow with the number of tracks.
+
+The [navigation, search and Mix follow-up](evidence/navigation.md#navigation-search-and-mix-follow-up-november-10-2026) adds activity-scoped navigation subscriptions, CSS Mix artwork and support for Mix tracks without structured artists. Incremental search groups were subsequently removed after the [three-version comparison](evidence/navigation.md#three-version-comparison-and-corrections-november-10-2026) confirmed slower full results. The single deferred queue transition used in November was replaced in December by [bounded batches](ui-debugging.md#track-rendering) for large lists. Physical low-end hardware and Firefox interaction timing remain open.
 
 ## Next implementation increments
 

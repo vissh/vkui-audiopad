@@ -4,6 +4,7 @@ import { type FC } from 'react'
 import { Navigation } from '@/widgets/navigation'
 import { TrackList } from '@/widgets/track-list'
 import { EditPlaylistButton } from '@/features/manage-playlists'
+import { playlistPageBase } from '@/shared/lib/pagination'
 import { useActiveTab } from '@/shared/model'
 import { InfinityContent } from '@/shared/ui/infinity-content'
 import { useBlockPlaylistData, useLoadMoreBlockPlaylistTracksMutation } from '../model/hooks'
@@ -27,7 +28,7 @@ export const PlaylistTracks: FC<PlaylistTracksProps> = ({ userId, playlist, from
       paginationScope={JSON.stringify([userId, 'playlist-tracks', fetchResult?.playlist?.ownerId, fetchResult?.playlist?.id, fetchResult?.playlist?.blockId])}
       pageKey={fetchResult?.playlist?.nextOffset ?? ''}
       loadMoreMutation={loadMoreMutation}
-      loadMoreArgs={fetchResult == null ? undefined : { userId, fromId, source: playlist, playlist: fetchResult.playlist }}
+      loadMoreArgs={fetchResult == null ? undefined : { userId, fromId, source: playlistPageBase(playlist), playlist: playlistPageBase(fetchResult.playlist) }}
       error={error}
     >
       <Group>

@@ -1,6 +1,20 @@
 import { expect, it, vi } from 'vitest'
 import { createChrome } from '../helpers/chrome'
 
+it.each<[number | undefined, number]>([[1, 68], [2, 135], [3, 270], [undefined, 135]])('chooses the Mix icon for devicePixelRatio=%s and keeps separate system artwork', async (ratio, pixels) => {
+  vi.stubGlobal('devicePixelRatio', ratio)
+  createChrome({ userId: '1', webToken: { accessToken: 'synthetic', userId: '1', expires: Number.MAX_SAFE_INTEGER, logoutHash: '', error: null } })
+  const { startSessionService } = await import('../../packages/service-worker/src/session')
+  startSessionService()
+  const url = (width: number) => `https://img.invalid/cover?size=${width}x${width}`
+  const thumb = { photo_68: url(68), photo_135: url(135), photo_270: url(270), photo_600: url(600), photo_1200: url(1200) }
+  const network = vi.fn(async () => Response.json({ response: [{ owner_id: 1, id: 2, access_key: '', url: 'https://audio.invalid/test.mp3', thumb, artist: 'Artist', title: 'Track', duration: 30, track_code: '' }] }))
+  vi.stubGlobal('fetch', network)
+  const { getStreamMixAudios } = await import('../../packages/common/src/vk-api-client')
+  expect(await getStreamMixAudios()).toMatchObject({ image: url(pixels), artwork: thumb.photo_600 })
+  expect(network).toHaveBeenCalledOnce()
+})
+
 it('sends settings and catalog Mix options in the same native options field for every recommendation', async () => {
   createChrome({ userId: '1', webToken: { accessToken: 'synthetic', userId: '1', expires: Number.MAX_SAFE_INTEGER, logoutHash: '', error: null } })
   const { startSessionService } = await import('../../packages/service-worker/src/session')

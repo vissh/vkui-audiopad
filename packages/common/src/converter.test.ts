@@ -49,12 +49,31 @@ describe('toTrackItem', () => {
     expect(track.url).toBe('')
   })
 
+  it.each([true, false])('orders signed legacy covers by size, largest first = %s', largestFirst => {
+    const tuple = createTrackTuple()
+    const image = 'https://cdn.vk.ru/cover.jpg?size=160x160&crop=10,20&sig=q%2Bz'
+    const artwork = 'https://cdn.vk.ru/cover.jpg?crop=10,20&size=300x300&sig=p%2Bq'
+    tuple[AudioTupleIndex.COVER_URL] = (largestFirst ? [artwork, image] : [image, artwork]).join(',')
+    expect(toTrackItem(tuple)).toMatchObject({ image, artwork })
+  })
+
   it('keeps commas in the thumbnail URL and ignores a malformed second cover', () => {
     const tuple = createTrackTuple()
     tuple[AudioTupleIndex.COVER_URL] = 'https://cdn.vk.ru/cover.jpg?crop=10,20,https://bad host/'
     const track = toTrackItem(tuple)
     expect(track.image).toBe('https://cdn.vk.ru/cover.jpg?crop=10,20')
     expect(track.artwork).toBeUndefined()
+  })
+
+  it('accepts protocol-relative pairs and a lone second legacy cover', () => {
+    const tuple = createTrackTuple()
+    const image = '//cdn.vk.ru/album?size=160x160'
+    const artwork = '//cdn.vk.ru/album?size=300x300'
+    tuple[AudioTupleIndex.COVER_URL] = `${artwork},${image}`
+    expect(toTrackItem(tuple)).toMatchObject({ image: `https:${image}`, artwork: `https:${artwork}` })
+    tuple[AudioTupleIndex.COVER_URL] = `,${image}`
+    expect(toTrackItem(tuple).image).toBe(`https:${image}`)
+    expect(toTrackItem(tuple).artwork).toBeUndefined()
   })
 
   it('takes url from tuple only for radio playlists', () => {
@@ -102,6 +121,24 @@ describe('toTracksItems', () => {
 })
 
 describe('toTrackItemFromAPIResponse', () => {
+  it('chooses the smallest sharp icon and a separate bounded system cover from sparse and array sizes', () => {
+    const url = (width: number) => `https://img.invalid/${width}`
+    const sizes = [1200, 68, 600, 270, 135, 34].map(width => ({ width, url: url(width) }))
+    const convert = (thumb: JSONValue, pixels: number) => toTrackItemFromAPIResponse({
+      response: [{ owner_id: 1, id: 2, access_key: '', url: '', thumb, artist: 'Artist', title: 'Mix', duration: 1, track_code: '' }]
+    }, pixels)
+    const formats: JSONValue[] = [sizes, { sizes }, { photo_68: url(68), sizes }]
+    for (const thumb of formats) {
+      expect(convert(thumb, 48)).toMatchObject({ image: url(68), artwork: url(600) })
+      expect(convert(thumb, 96)).toMatchObject({ image: url(135), artwork: url(600) })
+      expect(convert(thumb, 144)).toMatchObject({ image: url(270), artwork: url(600) })
+    }
+    expect(convert({ photo_68: url(68), photo_270: url(270), photo_600: url(600) }, 96)).toMatchObject({ image: url(270), artwork: url(600) })
+    expect(convert({ photo_68: url(68), photo_1200: url(1200) }, 96)).toMatchObject({ image: url(68), artwork: url(1200) })
+    expect(convert({ photo_34: url(34) }, 48).image).toBe(url(34))
+    expect(convert({ photo_1200: url(1200) }, 48).image).toBe(url(1200))
+  })
+
   it.each([undefined, null])('accepts a Mix track without structured main artists %s', mainArtists => {
     const track = toTrackItemFromAPIResponse({
       response: [{
@@ -132,6 +169,21 @@ describe('toTrackItemFromAPIResponse', () => {
     const track = toTrackItemFromAPIResponse({ response: [raw] })
     expect(track.image).toBe(image)
     expect(track.artwork).toBeUndefined()
+  })
+
+  it('keeps the small icon and a 600 px system cover without using a 1200 px original', () => {
+    const thumb = {
+      photo_34: 'https://img.invalid/tiny.jpg',
+      photo_68: 'https://img.invalid/small.jpg',
+      photo_135: 'https://img.invalid/medium.jpg',
+      photo_600: 'https://img.invalid/large.jpg',
+      photo_1200: 'https://img.invalid/original.jpg'
+    }
+    const raw = { owner_id: 1, id: 2, access_key: '', url: '', thumb, artist: 'Artist', title: 'Mix', duration: 1, track_code: '' }
+    expect(toTrackItemFromAPIResponse({ response: [raw] })).toMatchObject({ image: thumb.photo_68, artwork: thumb.photo_600 })
+    expect(toTrackItemFromAPIResponse({ response: [raw] }, 96)).toMatchObject({ image: thumb.photo_135, artwork: thumb.photo_600 })
+    const malformed = { ...raw, thumb: { ...thumb, photo_68: 'https://bad host/' } }
+    expect(toTrackItemFromAPIResponse({ response: [malformed] })).toMatchObject({ image: thumb.photo_135, artwork: thumb.photo_600 })
   })
 
   it.each([true, false, undefined])('preserves token API lyrics availability %s', hasLyrics => {

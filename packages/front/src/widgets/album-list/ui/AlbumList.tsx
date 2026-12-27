@@ -19,11 +19,12 @@ export const AlbumList: FC<AlbumListProps> = ({ isPending, userId, albums }) => 
     >
       {(albums != null) && albums.length > 0 && (
         <Flex gap={[16, 8]} margin='none'>
-          {albums.map((album) => (
+          {albums.map((album, index) => (
             <Album
               key={`${album.ownerId}_${album.id}`}
               userId={userId}
               album={album}
+              eagerCover={index < 4}
             />
           ))}
         </Flex>

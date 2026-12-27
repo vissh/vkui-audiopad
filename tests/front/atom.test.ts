@@ -80,10 +80,77 @@ it('unsubscribes a React listener after unmount', async () => {
 it('observes playlist order changes when identity and length stay unchanged', async () => {
   const browser = createChrome({ currentPlaylist: playlist(['A', 'B']) })
   const { useCurrentPlaylist } = await import('@/entities/active-track')
-  const { result } = renderHook(useCurrentPlaylist)
+  const { result } = renderHook(() => useCurrentPlaylist('rows'))
   await act(async () => { await browser.api.storage.local.get() })
   await act(async () => { await browser.api.storage.local.set({ currentPlaylist: playlist(['B', 'A']) }) })
   expect(result.current?.tracks.map(track => track.id)).toEqual(['B', 'A'])
+})
+
+it('shares unchanged queue rows in the stored snapshot while retaining external event identity', async () => {
+  const browser = createChrome({ currentPlaylist: playlist(['A', 'B']) })
+  const { useCurrentPlaylist } = await import('@/entities/active-track')
+  const page = renderHook(() => useCurrentPlaylist('rows'))
+  const observer = renderHook(useCurrentPlaylist)
+  await act(async () => { await browser.api.storage.local.get() })
+  const first = page.result.current!
+  const clone = structuredClone(first)
+  act(() => { browser.api.storage.local.onChanged.emit({ currentPlaylist: { newValue: clone } }, 'local') })
+  expect(page.result.current).toBe(observer.result.current)
+  expect(page.result.current).not.toBe(first)
+  expect(page.result.current?.tracks).toBe(first.tracks)
+  expect(clone.tracks[0]).not.toBe(first.tracks[0])
+
+  const next = playlist(['A', 'B', 'C'])
+  next.tracks[1].artwork = 'https://images.invalid/new'
+  next.tracks[1].mainArtists = [{ id: 'artist', name: 'Updated' }]
+  await act(async () => { await browser.api.storage.local.set({ currentPlaylist: next }) })
+  expect(page.result.current).toBe(observer.result.current)
+  expect(page.result.current).toEqual(next)
+  expect(page.result.current?.tracks[0]).toBe(first.tracks[0])
+  expect(page.result.current?.tracks[1]).not.toBe(first.tracks[1])
+  expect(first.tracks[1].mainArtists).toEqual([])
+  await act(async () => { await browser.api.storage.local.set({ currentPlaylist: { ...next, ownerId: 'other' } }) })
+  expect(page.result.current?.tracks[0]).not.toBe(first.tracks[0])
+  await act(async () => { await browser.api.storage.local.remove('currentPlaylist') })
+  expect(page.result.current).toBeNull()
+})
+
+it('skips sharing before the first queue list mounts and after the last one unmounts', async () => {
+  const browser = createChrome({ currentPlaylist: playlist(['A']) })
+  const { useCurrentPlaylist } = await import('@/entities/active-track')
+  const observer = renderHook(useCurrentPlaylist)
+  await act(async () => { await browser.api.storage.local.get() })
+  const receiveClone = () => {
+    const next = structuredClone(observer.result.current!)
+    act(() => { browser.api.storage.local.onChanged.emit({ currentPlaylist: { newValue: next } }, 'local') })
+    return observer.result.current!.tracks
+  }
+  const initial = observer.result.current!.tracks
+  const before = receiveClone()
+  expect(before).not.toBe(initial)
+  const first = renderHook(() => useCurrentPlaylist('rows'))
+  const second = renderHook(() => useCurrentPlaylist('rows'))
+  expect(receiveClone()).toBe(before)
+  first.unmount()
+  expect(receiveClone()).toBe(before)
+  second.unmount()
+  expect(receiveClone()).not.toBe(before)
+})
+
+it('applies storage sharing only to accepted external values, leaving local writes unchanged', async () => {
+  const browser = createChrome()
+  const { storageAtom } = await import('@/shared/lib/atom')
+  const shareFromStorage = vi.fn((_previous: { id: number }, next: { id: number }) => ({ ...next }))
+  const state = storageAtom({ key: 'example', initial: { id: 0 }, compareObjects: (a, b) => a?.id === b?.id, shareFromStorage })
+  const local = { id: 1 }
+  state.set(local)
+  await browser.api.storage.local.get()
+  expect(state.get()).toBe(local)
+  expect(shareFromStorage).not.toHaveBeenCalled()
+  const next = { id: 2 }
+  await browser.api.storage.local.set({ example: next })
+  expect(shareFromStorage).toHaveBeenCalledExactlyOnceWith(local, next)
+  expect(state.get()).toBe(shareFromStorage.mock.results[0].value)
 })
 
 it('hydrates concurrently created atoms with one key-limited read and reads later atoms afresh', async () => {

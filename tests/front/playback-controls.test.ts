@@ -33,6 +33,27 @@ const renderWithVKUI = async (children: ReactNode) => {
   }))
 }
 
+it('shows a small cover for an older saved track, falls back once and picks up refreshed URLs for that ID', async () => {
+  const image = 'https://img.invalid/cover?size=300x300'
+  const artwork = 'https://img.invalid/cover?size=160x160'
+  const activeTrack = { ...track('1_2'), image, artwork }
+  const browser = createChrome({ activeTrack })
+  const { TrackIcon } = await import('../../packages/front/src/widgets/player/ui/TrackIcon')
+  const view = await renderWithVKUI(createElement(TrackIcon))
+  await act(async () => { await browser.api.storage.local.get() })
+  const cover = () => view.container.querySelector('img')!
+  expect(cover().src).toBe(artwork)
+  fireEvent.error(cover())
+  expect(cover().src).toBe(image)
+  fireEvent.error(cover())
+  expect(cover().src).toBe(image)
+  const refreshed = `${artwork}&v=2`
+  await act(async () => { await browser.api.storage.local.set({ activeTrack: { ...activeTrack, artwork: refreshed } }) })
+  expect(cover().src).toBe(refreshed)
+  await act(async () => { await browser.api.storage.local.set({ activeTrack }) })
+  expect(cover().src).toBe(artwork)
+})
+
 it('sends toggles without deriving intent from delayed media state', async () => {
   const browser = createChrome({ played: false, playbackError: null })
   const commands = vi.fn()

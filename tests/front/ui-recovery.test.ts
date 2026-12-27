@@ -19,12 +19,14 @@ const mountEntrypoint = async (Application: FC) => {
   const container = document.createElement('div')
   container.id = 'root'
   document.body.append(container)
-  vi.doMock('@/app/Application', () => ({ Application }))
+  const start = vi.fn()
+  vi.doMock('@/app/Application', () => ({ Application, createVkAccessCheck: () => ({ start }) }))
   vi.doMock('react-dom/client', async importOriginal => {
     const original = await importOriginal<typeof import('react-dom/client')>()
     return { ...original, createRoot: (...args: Parameters<typeof original.createRoot>) => { root = original.createRoot(...args); return root } }
   })
   await act(async () => { await import('../../packages/front/src/index') })
+  expect(start).toHaveBeenCalledOnce()
 }
 
 it('renders healthy application content without a recovery screen', async () => {

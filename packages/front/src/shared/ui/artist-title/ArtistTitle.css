@@ -1,9 +1,18 @@
 .vkap_artists {
+  display: block;
+  font: var(--vkui--font_subhead--font_weight--regular) var(--vkui--font_subhead--font_size--regular) / var(--vkui--font_subhead--line_height--regular) var(--vkui--font_subhead--font_family--regular);
   color: var(--vkui--color_text_secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+
+@media (max-height: 414.9px), (pointer: fine) and (min-width: 768px) {
+  .vkap_artists {
+    font-size: var(--vkui--font_subhead--font_size--compact);
+    line-height: var(--vkui--font_subhead--line_height--compact);
+  }
 }
 
 .vkap_artists,
@@ -13,6 +22,11 @@
 }
 
 .vkap_artist {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   color: var(--vkui--color_text_secondary);
   font: inherit;
   vertical-align: baseline;
@@ -20,4 +34,8 @@
 
 .vkap_artist:hover {
   text-decoration: underline;
+}
+
+.vkap_artist:focus-visible {
+  outline-offset: -2px;
 }

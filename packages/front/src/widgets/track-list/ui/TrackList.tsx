@@ -3,7 +3,8 @@ import { Group, Header } from '@vkontakte/vkui'
 import { type FC } from 'react'
 import { TrackSkeleton } from '@/entities/track'
 import { SkeletonWrapper } from '@/shared/ui/skeleton-wrapper'
-import { Track } from './Track'
+import { usePlayFromPlaylist } from '../model/use-play-from-playlist'
+import { PlaylistRows } from './TrackRows'
 
 interface TrackListProps {
   isPending: boolean
@@ -12,6 +13,7 @@ interface TrackListProps {
 }
 
 export const TrackList: FC<TrackListProps> = ({ isPending, playlist, header }) => {
+  const onPlay = usePlayFromPlaylist(playlist)
   return (
     <>
       <SkeletonWrapper
@@ -23,15 +25,7 @@ export const TrackList: FC<TrackListProps> = ({ isPending, playlist, header }) =
             mode='plain'
             header={header != null && header.length > 0 && <Header>{header}</Header>}
           >
-            <div role='list'>
-              {playlist.tracks.map((track) => (
-                <Track
-                  key={track.id}
-                  playlist={playlist}
-                  track={track}
-                />
-              ))}
-            </div>
+            <PlaylistRows playlist={playlist} onPlay={onPlay} />
           </Group>}
       </SkeletonWrapper>
     </>

@@ -7,7 +7,7 @@ import {
   safeCastToNumber,
   safeCastToString
 } from './cast'
-import { bestImage, imageUrl } from './catalog-images'
+import { legacyTrackCovers, trackThumbnails } from './catalog-images'
 import {
   AudioTupleIndex,
   TrackFlagBit,
@@ -30,8 +30,6 @@ export const toTracksItems = (playlist: JSONObject): TrackItem[] => {
 }
 
 export const toTrackItem = (trackInfo: JSONValue[], isRadio: boolean = false): TrackItem => {
-  const [image, larger] = safeCastToString(trackInfo[AudioTupleIndex.COVER_URL]).split(/,(?=https:\/\/)/, 2)
-  const artwork = imageUrl(larger)
   const hashes = castToString(trackInfo[AudioTupleIndex.HASHES])
   const [addHash, editHash, actionHash, deleteHash, replaceHash, urlHash, restoreHash] = hashes.split('/')
   const mainArtists = safeCastToArray(trackInfo[AudioTupleIndex.MAIN_ARTISTS])
@@ -42,8 +40,7 @@ export const toTrackItem = (trackInfo: JSONValue[], isRadio: boolean = false): T
     fromAct: true,
     accessKey: safeCastToString(trackInfo[AudioTupleIndex.ACCESS_KEY]),
     url: isRadio ? safeCastToString(trackInfo[AudioTupleIndex.URL]) : '',
-    image,
-    ...(artwork && { artwork }),
+    ...legacyTrackCovers(safeCastToString(trackInfo[AudioTupleIndex.COVER_URL])),
     artist: decode(safeCastToString(trackInfo[AudioTupleIndex.PERFORMER])),
     mainArtists: mainArtists.map(decodeArtist),
     featArtists: featArtists.map(decodeArtist),
@@ -62,20 +59,16 @@ export const toTrackItem = (trackInfo: JSONValue[], isRadio: boolean = false): T
   }
 }
 
-export const toTrackItemFromAPIResponse = (response: JSONObject): TrackItem => {
+export const toTrackItemFromAPIResponse = (response: JSONObject, thumbnailPixels = 48 * (globalThis.devicePixelRatio || 1)): TrackItem => {
   const data = castToJSONObject(castToArray(response.response)[0])
   const accessKey = castToString(data.access_key)
-  const thumb = castToJSONObject(data.thumb ?? {})
-  const artwork = bestImage(thumb)
-  const image = typeof thumb.photo_68 === 'string' ? thumb.photo_68 : artwork
 
   return {
     id: `${castToNumber(data.owner_id)}_${castToNumber(data.id)}`,
     fromAct: false,
     accessKey,
     url: castToString(data.url),
-    image,
-    ...(artwork && artwork !== image && { artwork }),
+    ...trackThumbnails(data.thumb, thumbnailPixels),
     artist: castToString(data.artist),
     mainArtists: safeCastToArray(data.main_artists).map(decodeArtist),
     featArtists: safeCastToArray(data.featured_artists).map(decodeArtist),

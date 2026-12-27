@@ -212,12 +212,16 @@ it('opens a saved playlist by its original when VK cannot load the library copy'
   }))
   const page = await vkPlaylists.getPlaylists('1', 0, undefined, 'library')
   const source = vkPlaylists.toPlaybackPlaylist(page.items[0])
-  const view = await mount(createElement(PlaylistTracks, { userId: '1', fromId: '1', playlist: source }))
+  const view = await mount(createElement(PlaylistTracks, { userId: '1', fromId: '1', playlist: { ...source, tracks: [track('1_1')] } }))
   expect(await screen.findByText('Track from the original')).not.toBeNull()
   expect(lookups).toEqual([['1', '10', 'copy-key'], ['-20', '30', 'original-key']])
   fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }))
   expect(await screen.findByText('Track from the next page')).not.toBeNull()
   expect(screen.getByText('Track from the original')).not.toBeNull()
+  expect(view.client.getMutationCache().getAll().map(mutation => mutation.state)).toContainEqual(expect.objectContaining({
+    variables: { userId: '1', fromId: '1', source, playlist: expect.objectContaining({ nextOffset: '1', tracks: [] }) },
+    data: { playlist: expect.objectContaining({ tracks: [expect.objectContaining({ id: '-20_74' })] }) }
+  }))
   expect(view.client.getQueryData(['blockPlaylist', '1', '1', '10', '', '1'])).toMatchObject({
     playlist: { accessHash: 'original-key', followedPlaylist: { ownerId: '1', id: '10' } }
   })

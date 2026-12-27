@@ -110,12 +110,14 @@ export const storageAtom = <T>({
   initial: initialValue,
   default: defaultValue,
   compareObjects,
+  shareFromStorage,
   onReady
 }: {
   key: string
   initial: T
   default?: T
   compareObjects: ((previousValue: T | undefined, newValue: T | undefined) => boolean) | false
+  shareFromStorage?: (previousValue: T, newValue: T) => T
   onReady?: () => void
 }
 ): StorageAtom<T> => {
@@ -136,16 +138,17 @@ export const storageAtom = <T>({
   })
 
   const memorySet = (newValue: T | undefined, fromStorage: boolean): boolean => {
-    const safeNewValue = newValue ?? defaultValue ?? initialValue
+    const incoming = newValue ?? defaultValue ?? initialValue
 
-    if (value === safeNewValue) {
+    if (value === incoming) {
       return false
     }
 
-    if (fromStorage && compareObjects !== false && compareObjects(value, safeNewValue)) {
+    if (fromStorage && compareObjects !== false && compareObjects(value, incoming)) {
       return false
     }
 
+    const safeNewValue = fromStorage && shareFromStorage != null ? shareFromStorage(value, incoming) : incoming
     if (safeNewValue !== defaultValue && safeNewValue !== initialValue) {
       mutators.forEach((mutator) => { mutator(safeNewValue, value) })
     }

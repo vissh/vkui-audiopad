@@ -1,7 +1,16 @@
-import { commonTypes, equalizer } from '@vk-audiopad/common'
+import { catalogImages, commonTypes, equalizer } from '@vk-audiopad/common'
 import { sendOffscreenMessage } from './send-message'
 import { equalizerMixAccess } from './equalizer-mix-access'
 import { applicationState } from '../state'
+
+const systemArtwork = (): string => {
+  const { activeTrack: track, activeTrackIndex, currentPlaylist } = applicationState
+  if (!track) return ''
+  // Shuffle and partial hydration can put the metadata in a different order.
+  const indexed = currentPlaylist?.tracks[activeTrackIndex]
+  const queued = indexed?.id === track.id ? indexed : currentPlaylist?.tracks.find(item => item.id === track.id)
+  return catalogImages.systemArtwork(track, queued)
+}
 
 export const playTrack = async (url: string, volume: number | (() => number), playbackId: string, isCurrent: () => boolean): Promise<boolean> => {
   const outcome = await sendOffscreenMessage(async () => ({
@@ -12,7 +21,7 @@ export const playTrack = async (url: string, volume: number | (() => number), pl
     metadata: {
       title: applicationState.activeTrack?.title ?? '',
       artist: applicationState.activeTrack?.artist ?? '',
-      artwork: applicationState.activeTrack?.artwork ?? applicationState.activeTrack?.image ?? ''
+      artwork: systemArtwork()
     },
     equalizerMixAccess: await equalizerMixAccess(),
     volume: typeof volume === 'function' ? volume() : volume,

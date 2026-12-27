@@ -1,15 +1,64 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { type CatalogBlock } from '@/shared/types'
+import { createChrome } from '../helpers/chrome'
+import { controlledFetch } from '../helpers/fetch'
 import { playlist } from '../helpers/playback'
 
 afterEach(() => {
   cleanup()
   vi.doUnmock('@/widgets/navigation')
   vi.doUnmock('@/widgets/catalog-gallery')
+  vi.doUnmock('@/pages/general')
   vi.doUnmock('../../packages/front/src/pages/search-result/model/hooks')
+})
+
+it('starts one complete search on Enter without waiting for suggestions and reuses the result on return', async () => {
+  createChrome({ userId: '1', activeTab: { tab: 'general' } })
+  const { requests } = controlledFetch()
+  vi.stubGlobal('matchMedia', vi.fn((media: string) => ({ matches: false, media, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+  vi.stubGlobal('ResizeObserver', class { observe () {} unobserve () {} disconnect () {} })
+  vi.stubGlobal('scrollTo', vi.fn())
+  const { commonTypes } = await import('@vk-audiopad/common')
+  const { ConfigProvider, AdaptivityProvider, Platform } = await import('@vkontakte/vkui')
+  const { SessionQueryProvider } = await import('@/app/SessionQueryProvider')
+  const { setActiveTab } = await import('@/shared/model')
+  const { SearchInput } = await import('@/features/search')
+  vi.doMock('@/pages/general', () => ({ General: SearchInput }))
+  vi.doMock('@/widgets/navigation', () => ({ Navigation: SearchInput }))
+  const { Pages } = await import('../../packages/front/src/app/Pages')
+  render(createElement(SessionQueryProvider, {
+    children: createElement(ConfigProvider, { platform: Platform.ANDROID, children: createElement(AdaptivityProvider, { children: createElement(Pages) }) })
+  }))
+  const field = () => screen.getByRole('combobox', { name: 'Поиск музыки' })
+  const submit = () => {
+    const input = field()
+    fireEvent.change(input, { target: { value: '  Artist  ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+  }
+  await screen.findByRole('combobox', { name: 'Поиск музыки' })
+  vi.useFakeTimers()
+  submit()
+  expect(requests).toHaveLength(1)
+  const body = requests[0].init?.body
+  if (!(body instanceof FormData)) throw new Error('Expected a section request')
+  expect(Object.fromEntries(body)).toMatchObject({ act: 'section', section: 'search', q: 'Artist', owner_id: '1', is_layer: '0' })
+  fireEvent.keyDown(field(), { key: 'Enter' })
+  await act(async () => { await vi.advanceTimersByTimeAsync(300) })
+  expect(requests).toHaveLength(1)
+  vi.useRealTimers()
+  const html = '<div data-id="top" data-type="music_audios"></div>'
+  const tracks = { id: 'top', blockId: 'top', ownerId: '2', title: 'Top', list: [[10, 2, '', 'Song', 'Artist', 180, null, null, null, null, 2, null, null, '']] }
+  await act(async () => { requests[0].resolve(Response.json({ payload: [0, [html, { blockIds: ['top'], playlists: [tracks] }]] })) })
+  const song = { name: 'Воспроизвести Song' }
+  await screen.findByRole('button', song)
+  act(() => { setActiveTab({ tab: commonTypes.ContentTab.GENERAL }) })
+  expect(screen.queryByRole('button', song)).toBeNull()
+  submit()
+  expect(screen.getByRole('button', song)).toBeTruthy()
+  expect(requests).toHaveLength(1)
 })
 
 it('renders all ready search groups immediately, retains focused controls and clears loading on failure', async () => {

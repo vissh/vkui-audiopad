@@ -1,5 +1,4 @@
 import { type commonTypes } from '@vk-audiopad/common'
-import { Link, Subhead } from '@vkontakte/vkui'
 import { Fragment, type FC } from 'react'
 import { getText } from '../../lib/cast-to-types'
 import { hasTextSelection } from '../../lib/text-selection'
@@ -26,10 +25,10 @@ export const ArtistTitle: FC<ArtistTitleProps> = ({ track, onSearch, onArtist })
     }
   }
 
-  const artist = getText(track.artist)
+  const artist = track.mainArtists.length === 0 ? getText(track.artist) : ''
 
   return (
-    <Subhead className='vkap_artists' Component='span' onClick={event => { event.stopPropagation() }}>
+    <span className='vkap_artists' onClick={event => { event.stopPropagation() }}>
       {track.mainArtists.length > 0
         ? <>
             {groupArtists(track.mainArtists, openArtistPage)}
@@ -40,14 +39,14 @@ export const ArtistTitle: FC<ArtistTitleProps> = ({ track, onSearch, onArtist })
               </>
             )}
           </>
-        : <Link
-            Component='button' type='button'
+        : <button
+            type='button'
             onClick={searchClick(artist)}
             className='vkap_artist'
           >
             {artist}
-          </Link>}
-    </Subhead>
+          </button>}
+    </span>
   )
 }
 
@@ -58,13 +57,13 @@ const groupArtists = (
   return artists.map((artist, index, arr) => {
     return (
       <Fragment key={`${artist.id}-${index}`}>
-        <Link
-          Component='button' type='button'
+        <button
+          type='button'
           onClick={onClick(artist)}
           className='vkap_artist'
         >
           {getText(artist.name)}
-        </Link>
+        </button>
         {index !== arr.length - 1 ? ', ' : ''}
       </Fragment>
     )

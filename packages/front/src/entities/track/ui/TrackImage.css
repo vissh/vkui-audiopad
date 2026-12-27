@@ -18,7 +18,15 @@
   background-color: transparent;
 }
 
-.vkap_track_cover::after {
+.vkap_track_cell_native > .vkap_track_cover:empty {
+  position: static;
+  display: block;
+  isolation: auto;
+  box-shadow: inset 0 0 0 var(--vkui--size_border--regular) var(--vkui--color_image_border_alpha);
+}
+
+.vkap_track_cell:not(.vkap_track_cell_native) .vkap_track_cover::after,
+.vkap_track_cover:not(:empty)::after {
   position: absolute;
   inset: 0;
   z-index: 1;

@@ -3,15 +3,23 @@ import { CatalogBlockDataType, type Album, type CatalogBlock } from '../types'
 
 export const mergeByKey = <T>(previous: readonly T[], next: readonly T[], key: (item: T) => string, merge: (previous: T, next: T) => T = (_previous, next) => next): T[] => {
   const values = new Map<string, T>()
-  for (const item of [...previous, ...next]) {
+  const add = (item: T) => {
     const id = key(item)
     const existing = values.get(id)
     values.set(id, existing == null ? item : merge(existing, item))
   }
+  previous.forEach(add)
+  next.forEach(add)
   return [...values.values()]
 }
 
 export const samePlaylist = (left: commonTypes.Playlist, right: commonTypes.Playlist): boolean => left.id === right.id && left.ownerId === right.ownerId && left.blockId === right.blockId
+
+export const usesEmbeddedTracks = (playlist: commonTypes.Playlist): boolean =>
+  playlist.blockId === playlist.id || playlist.isRadio || playlist.isVkMix
+
+// Mutation variables and history entries outlive each request. Retain only the cursor and source metadata.
+export const playlistPageBase = (playlist: commonTypes.Playlist): commonTypes.Playlist => ({ ...playlist, tracks: [] })
 
 export const canAppendPlaylist = (current: commonTypes.Playlist, base: commonTypes.Playlist, next: commonTypes.Playlist): boolean => samePlaylist(current, base) && samePlaylist(base, next) && current.nextOffset === base.nextOffset
 

@@ -16,6 +16,7 @@ import { playOrPause } from '@/features/play-or-pause'
 import { PlayMixButton, PlayCatalogButton } from '@/features/play-or-pause-album'
 import { useTrackPlayback } from '@/entities/active-track'
 import { getTrackState } from '@/entities/track'
+import { invalidateAlbums } from '@/shared/lib/invalidate-albums'
 import { useProgressiveCount } from '@/shared/lib/use-progressive-count'
 import { openAlbumsPage, openPlaylistPage, openArtistPage } from '@/shared/model'
 import { CatalogBlockDataType, type CatalogBlock } from '@/shared/types'
@@ -160,6 +161,7 @@ const FollowRadioButton = ({ userId, track }: { userId: string, track: commonTyp
         setFollowState({ source: track.radioFollowed, value: !followed })
         void client.invalidateQueries({ queryKey: ['audioCatalog', userId] })
         void client.invalidateQueries({ queryKey: ['myMusic', userId] })
+        void invalidateAlbums(client, userId, 'follow')
       }}
       errorMessage='Не удалось подтвердить изменение. Проверьте радиостанции в VK перед повторной попыткой'
     />

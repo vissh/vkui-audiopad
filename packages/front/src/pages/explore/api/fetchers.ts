@@ -11,7 +11,7 @@ export const fetchExplore = async (ownerId: string, signal?: AbortSignal): Promi
     owner_id: ownerId,
     section: 'explore'
   }, signal)
-
+  signal?.throwIfAborted()
   return prepareResult(resp)
 }
 

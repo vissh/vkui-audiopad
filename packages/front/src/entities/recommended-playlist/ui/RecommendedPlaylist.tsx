@@ -1,5 +1,6 @@
 import { Card, Tappable, Text, Title } from '@vkontakte/vkui'
 import { useState, type FC, type ReactNode } from 'react'
+import { useNearbyImage } from '@/shared/lib/use-nearby-image'
 import { type Album } from '@/shared/types'
 import { LoadingPlaceholder as Skeleton } from '@/shared/ui/loading-placeholder'
 import './RecommendedPlaylist.css'
@@ -9,20 +10,23 @@ const height = '240px'
 
 interface RecommendedPlaylistProps {
   album: Album
+  eager?: boolean
   onClick: () => void
   action: ReactNode
 }
 
-export const RecommendedPlaylist: FC<RecommendedPlaylistProps> = ({ album, onClick, action }) => {
+export const RecommendedPlaylist: FC<RecommendedPlaylistProps> = ({ album, onClick, action, eager }) => {
   const [keyboardFocus, setKeyboardFocus] = useState(false)
+  const { ref, ready, prepare } = useNearbyImage(eager)
   return (
     <Card
+      getRootRef={ref}
       className={`vkap_recommended_playlist${keyboardFocus ? ' vkap_recommended_playlist_keyboard_focus' : ''}`}
-      onFocusCapture={event => { setKeyboardFocus(event.target.matches(':focus-visible')) }}
+      onFocusCapture={event => { prepare?.(); setKeyboardFocus(event.target.matches(':focus-visible')) }}
       onBlurCapture={() => { setKeyboardFocus(false) }}
       onPointerDownCapture={() => { setKeyboardFocus(false) }}
       style={{
-        backgroundImage: 'url(' + album.coverUrl + ')',
+        backgroundImage: ready && album.coverUrl ? 'url(' + album.coverUrl + ')' : undefined,
         backgroundSize: `${width} ${height}`,
         width,
         height,

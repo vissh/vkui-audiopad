@@ -1,13 +1,21 @@
 import { catalogImages, playlistCredits, catalogLink, commonTypes, converter, vkApiClient, vkPlaylists } from '@vk-audiopad/common'
 import { CatalogBlockDataType, type Album, type CatalogBlock, type CatalogLinkItem, type LinksCatalogBlock } from '../types'
 
-type Data = Record<string, unknown>
+type Data = commonTypes.JSONObject
 const object = (value: unknown): value is Data => typeof value === 'object' && value != null && !Array.isArray(value)
 const text = (value: unknown): string => typeof value === 'string' ? value : ''
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : []
 const id = (value: unknown): string => typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : text(value)
 const key = (value: Data): string => `${id(value.owner_id)}_${id(value.id)}`
 const records = (value: unknown): Data[] => list(value).filter(object)
+
+export const artistBackgroundImage = (envelope: Data, artistId: string): string => {
+  if (!artistId || !object(envelope.response)) return ''
+  const artists = records(envelope.response.artists)
+  const artist = artists.find(value => id(value.id) === artistId) ?? artists.find(value => text(value.domain) === artistId)
+  const url = catalogImages.bestImage(artist?.photo)
+  return url ? `url("${url}")` : ''
+}
 
 export interface TokenCatalogPage {
   sectionId: string
@@ -33,7 +41,31 @@ const actionDestination = (value: Data): string => {
   return action.type === 'open_url' ? catalogDestination(value.url ?? action.url) : ''
 }
 
-const linkItem = (value: Data, fallbackId: string): CatalogLinkItem | null => {
+// Keep one square portrait per density and the original as a high-zoom fallback.
+const portraitWidths = (variants: Data[], size: number) => {
+  const available = variants.flatMap(({ width, height }) => typeof width === 'number' && width === height && Number.isSafeInteger(width) && width > 0 ? [width] : []).sort((a, b) => a - b)
+  const widths = new Set<number>()
+  for (const density of [1, 2, 3, 4]) {
+    const width = available.find(width => width >= size * density)
+    if (width) widths.add(width)
+  }
+  if (available.length) widths.add(available[available.length - 1])
+  return [...widths]
+}
+
+const imageSources = (images: unknown, original: string, kind: 'banner' | 'person' | 'mix'): string | undefined => {
+  const variants = records(images)
+  const ratio = kind === 'banner' ? 2 : 1
+  const widths = kind === 'banner' ? [700, 1050, 1400] : portraitWidths(variants, kind === 'person' ? 48 : 137)
+  const candidates = widths.map(width => ({
+    width,
+    url: catalogImages.imageUrl(variants.find(image => image.width === width && image.height === width / ratio)?.url)
+  })).filter(item => item.url && !item.url.endsWith(','))
+  if (candidates.length < 2 || candidates[candidates.length - 1].url !== original) return
+  return candidates.map(item => `${item.url} ${item.width}w`).join(', ')
+}
+
+const linkItem = (value: Data, fallbackId: string, banner: boolean): CatalogLinkItem | null => {
   const action = object(value.action) ? value.action : {}
   const mixId = action.type === 'play_vk_mix' ? text(value.mix_id) : ''
   const href = object(value.action) ? actionDestination(value) : catalogDestination(value.url)
@@ -42,6 +74,9 @@ const linkItem = (value: Data, fallbackId: string): CatalogLinkItem | null => {
   const playlist = /^https:\/\/vk.ru\/music\/album\/(-?[1-9]\d*)_(-?[1-9]\d*)(?:_([\w-]+))?$/.exec(href)
   const artist = /^https:\/\/vk.ru\/artist\/([\w-]+)$/.exec(href)
   const background = object(value.background) ? value.background : {}
+  const foregroundImage = catalogImages.bestImage(value.foreground_images)
+  const image = catalogImages.bestImage(value.image) || catalogImages.bestImage(value.images) || foregroundImage
+  const person = friend != null || artist != null || href.includes('/music/curator/')
   return {
     id: id(value.id) || fallbackId,
     title: text(value.title),
@@ -51,9 +86,12 @@ const linkItem = (value: Data, fallbackId: string): CatalogLinkItem | null => {
     ...(mixId.length > 0 ? { mixId, mixOptions: text(value.mix_options), mixEntityId: text(value.entity_id) } : {}),
     ...(artist != null ? { artist: { id: artist[1], name: text(value.title) } } : {}),
     ...(friend != null ? { friendOwnerId: friend[1] } : {}),
-    image: catalogImages.bestImage(value.image) || catalogImages.bestImage(value.images) || catalogImages.bestImage(value.foreground_images),
+    image,
+    ...(banner && { bannerSrcSet: imageSources(value.image, image, 'banner') }),
+    ...(person && { avatarSrcSet: imageSources(value.image ?? value.images, image, 'person') }),
+    ...(mixId && foregroundImage && { avatarSrcSet: imageSources(value.foreground_images, foregroundImage, 'mix') }),
     colors: list(background.colors).filter((color): color is string => typeof color === 'string' && /^#(?:[a-f\d]{3}|[a-f\d]{6}|[a-f\d]{8})$/i.test(color)).slice(0, 4),
-    foregroundImage: catalogImages.bestImage(value.foreground_images),
+    foregroundImage,
     foreground: value.image_style === 'contain' || value.image_style === 'foreground' || list(value.foreground_images).length > 0
   }
 }
@@ -69,7 +107,7 @@ const album = (value: Data, profiles: Data[], groups: Data[], audios: Map<string
   const ownerId = id(value.owner_id)
   const playlistId = id(value.id)
   if (!/^-?[1-9]\d*$/.test(ownerId) || !/^-?[1-9]\d*$/.test(playlistId) || text(value.title).length === 0) return null
-  const covers = catalogImages.playlistCovers(value)
+  const covers = catalogImages.playlistCovers(value, 144 * (globalThis.devicePixelRatio || 1))
   const credits = playlistCredits.getCredits(value, profiles, groups)
   const tracks = list(value.audios_ids).map(audioId => audios.get(id(audioId))).filter((value): value is commonTypes.TrackItem => value != null)
   return {
@@ -88,6 +126,7 @@ const album = (value: Data, profiles: Data[], groups: Data[], audios: Map<string
     canFollow: object(value.permissions) && value.permissions.follow === true,
     coverUrl: covers[0] ?? '',
     gridCoverUrls: covers,
+    gridCoverSrcSet: catalogImages.playlistCoverSrcSet(value),
     authorLine: credits.artists == null ? text(value.subtitle) : credits.name,
     authorName: credits.name,
     authorAvatarUrl: credits.avatarUrl,
@@ -100,7 +139,7 @@ const album = (value: Data, profiles: Data[], groups: Data[], audios: Map<string
   }
 }
 
-const track = (value: Data): commonTypes.TrackItem | null => {
+const track = (value: Data, thumbnailPixels: number): commonTypes.TrackItem | null => {
   if (!/^-?[1-9]\d*_[1-9]\d*$/.test(key(value))) return null
   const raw = {
     id: Number(value.id),
@@ -112,11 +151,11 @@ const track = (value: Data): commonTypes.TrackItem | null => {
     access_key: text(value.access_key),
     url: text(value.url),
     track_code: text(value.track_code),
-    thumb: { photo_68: catalogImages.bestImage(value.thumb) },
+    thumb: value.thumb ?? null,
     main_artists: records(value.main_artists).map(artist => ({ id: id(artist.id), name: text(artist.name) })),
     featured_artists: records(value.featured_artists).map(artist => ({ id: id(artist.id), name: text(artist.name) }))
   }
-  try { return converter.toTrackItemFromAPIResponse({ response: [raw] }) } catch { return null }
+  try { return converter.toTrackItemFromAPIResponse({ response: [raw] }, thumbnailPixels) } catch { return null }
 }
 
 const commonTypesToRadioTrack = (value: Data): commonTypes.TrackItem => ({
@@ -130,16 +169,23 @@ export const parseTokenCatalog = (envelope: commonTypes.JSONObject): TokenCatalo
   const sections = records(catalog.sections)
   const section = object(payload.section) ? payload.section : sections.find(value => value.id === catalog.default_section) ?? sections[0]
   if (section == null || text(section.id).length === 0) throw new vkApiClient.VKApiError('format')
-  const recommendations = new Map(records(payload.recommended_playlists).map(value => [key(value), value]))
-  const allAudios = [...records(payload.audios), ...records(payload.recommended_playlists).flatMap(value => records(value.audios))]
-  const audios = new Map(allAudios.map(value => [key(value), track(value)]))
+  const thumbnailPixels = 48 * (globalThis.devicePixelRatio || 1)
+  const audios = new Map(records(payload.audios).map(value => [key(value), track(value, thumbnailPixels)]))
+  const recommendations = new Map(records(payload.recommended_playlists).map(value => {
+    const tracks = records(value.audios).map(audio => {
+      const item = track(audio, thumbnailPixels)
+      audios.set(key(audio), item)
+      return item
+    }).filter((item): item is commonTypes.TrackItem => item != null)
+    return [key(value), { tracks, cover: value.cover, percentage: value.percentage }]
+  }))
   const profiles = records(payload.profiles)
   const groups = records(payload.groups)
   const albums = new Map(records(payload.playlists).map(value => {
     const extra = recommendations.get(key(value))
     const result = album(value, profiles, groups, audios)
     if (result != null && extra != null) {
-      result.tracks = records(extra.audios).map(track).filter((item): item is commonTypes.TrackItem => item != null)
+      result.tracks = extra.tracks
       result.coverUrl = catalogImages.imageUrl(extra.cover) || result.coverUrl
       result.infoLine = typeof extra.percentage === 'number' && extra.percentage >= 0 && extra.percentage <= 100 ? `${Math.round(extra.percentage <= 1 ? extra.percentage * 100 : extra.percentage)}%` : result.infoLine
     }
@@ -172,7 +218,7 @@ export const parseTokenCatalog = (envelope: commonTypes.JSONObject): TokenCatalo
       const items = block.data_type === 'links'
         ? list(block.links_ids).map(linkId => links.get(id(linkId))).filter(object)
         : block.data_type === 'action' ? records(block.actions) : list(block.catalog_banner_ids).map(bannerId => banners.get(id(bannerId))).filter(object).map(value => ({ ...value, ...(object(value.click_action) ? value.click_action : records(value.buttons)[0] ?? {}), subtitle: [text(value.text), text(value.subtext)].filter(Boolean).join(' • '), image: value.images ?? value.image }))
-      const cards = items.map((value, index) => linkItem(value, `${blockId}-${index}`)).filter((value): value is CatalogLinkItem => value != null)
+      const cards = items.map((value, index) => linkItem(value, `${blockId}-${index}`, block.data_type === 'catalog_banners')).filter((value): value is CatalogLinkItem => value != null)
       if (cards.length > 0) blocks.push({ blockId, title, dataType: CatalogBlockDataType.LINKS, links: cards, showAllLink, layout: linkLayout(cards, text(layout.name)) })
     } else if (block.data_type === 'music_playlists' || block.data_type === 'music_recommended_playlists') {
       const items = list(block.playlists_ids).map(playlistId => albums.get(id(playlistId))).filter((value): value is Album => value != null)
