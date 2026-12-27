@@ -443,16 +443,16 @@ html:has(.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable }
 .comparison-intro, .source p { margin-top: 1.4rem; font-size: clamp(1rem, .8rem + .44vw, 1.17rem) }
 .measurements {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(2rem, 5.5vw, 5.5rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(2rem, 3.6vw, 3.75rem);
   margin-block: clamp(2.75rem, 5vw, 4.5rem) 2.5rem;
 }
-.measurements article { display: flex; flex-direction: column; justify-content: space-between; gap: 1.75rem }
-.measurements h3 { font-weight: 560; line-height: 1.25; text-wrap: balance; letter-spacing: -.03em }
+.measurements article { display: flex; flex-direction: column; justify-content: space-between; gap: 1.6rem }
+.measurements h3 { font-size: clamp(1.1rem, .6rem + .8vw, 1.36rem); font-weight: 560; line-height: 1.25; text-wrap: balance; letter-spacing: -.03em }
 .measurements strong {
   display: block;
   width: fit-content;
-  font-size: clamp(3.8rem, 7.5vw, 7.4rem);
+  font-size: clamp(3.8rem, 6.7vw, 6.3rem);
   letter-spacing: -.047em;
   line-height: 1;
   transform: skewX(-9deg) scaleY(1.12);
@@ -475,6 +475,8 @@ html:has(.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable }
 .measurements dl div:last-child::after { background: #777685 }
 .method { border-block: 1px solid var(--line) }
 .method-copy { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5% }
+.method-copy strong { color: var(--text); font-weight: 600 }
+.method-copy .method-note { grid-column: 1 / -1; max-width: none; font-size: .93rem }
 .references { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1.6rem }
 .method .references { padding-bottom: 1rem }
 .method .text-link { margin-top: 0 }
@@ -629,6 +631,10 @@ footer span { margin-right: auto }
   .menu { display: flex }
 }
 
+@media (max-width: 63em) {
+  .measurements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.8rem 7% }
+}
+
 @media (max-width: 52.5em) {
   :root { --shell: min(90%, 38rem) }
   :root { --bar: 4rem }
@@ -680,10 +686,8 @@ footer span { margin-right: auto }
   .listen { margin-top: 1.4rem }
   .mixer { padding: 1.2rem }
   .bands input { height: 9.5rem }
-  .measurements { grid-template-columns: 100%; gap: 2.3rem }
   .measurements article { gap: 1.2rem }
-  .measurements h3 { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 5% }
-  .measurements strong { margin: 0; font-size: clamp(2.5rem, 10.7vw, 5.4rem) }
+  .measurements strong { margin-bottom: 1.1rem; font-size: clamp(2.5rem, 8vw, 4.2rem) }
   .measurements dl { gap: .9rem }
   .method-copy { grid-template-columns: 100% }
   .source.section { padding-top: 0; grid-template-columns: 100%; gap: 1.8rem }
@@ -707,9 +711,11 @@ footer span { margin-right: auto }
   .motto { font-size: clamp(1rem, .5rem + 2.65vw, 1.25rem) }
   .intro { font-size: 1rem; line-height: 1.45; width: min(100%, 23.5rem); margin-top: .4rem }
   .eyebrow { gap: .5rem; font-size: .67rem }
-  .measurements { margin-block: 2rem }
+  .measurements { gap: 2rem 5%; margin-block: 2rem }
+  .measurements article { gap: 1rem }
   .measurements h3 { font-size: clamp(.98rem, .62rem + 1.7vw, 1.18rem) }
-  .measurements dl { font-size: .86rem }
+  .measurements strong { margin-bottom: .9rem; font-size: clamp(2.5rem, 12vw, 3.7rem) }
+  .measurements dl { font-size: clamp(.75rem, .52rem + 1vw, .86rem) }
   .measurements dl div { gap: .35rem }
   .measurements dl div::after { height: .55rem }
   .references { column-gap: 1rem; font-size: .9rem }
@@ -909,6 +915,12 @@ footer span { margin-right: auto }
 }
 
 /* Narrow viewports and enlarged browser text */
+@media (max-width: 22.4em) {
+  .measurements { grid-template-columns: 100% }
+  .measurements h3 { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 5% }
+  .measurements strong { margin: 0 }
+  .measurements dl { font-size: .86rem }
+}
 @media (max-width: 19.9em) {
   body { overflow-wrap: anywhere }
   .measurements h3 { grid-template-columns: 1fr; gap: .6rem }

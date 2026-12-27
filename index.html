@@ -414,21 +414,14 @@
 
     <section class="shell section performance" id="performance" aria-labelledby="speed-title">
       <h2 id="speed-title">Меньше ждать. <span>Больше слушать</span></h2>
-      <p class="comparison-intro">Открыли «Главную» в&nbsp;двух вкладках Chrome. В&nbsp;одной — VK&nbsp;Audiopad, в&nbsp;другой — сайт VK&nbsp;Музыки</p>
+      <p class="comparison-intro">Первый трек можно выбрать уже через 0,66&nbsp;с на&nbsp;«Главной» и&nbsp;через 0,92&nbsp;с в&nbsp;«Моей&nbsp;музыке»</p>
 
       <div class="measurements">
         <article>
-          <h3><strong>3,8×</strong> быстрее можно выбрать трек после перезагрузки</h3>
+          <h3><strong>3,8×</strong> быстрее доступны треки на&nbsp;«Главной»</h3>
           <dl>
             <div style="--value: 26.04%"><dt>VK Audiopad</dt><dd>0,66 с</dd></div>
             <div><dt>VK Музыка</dt><dd>2,52 с</dd></div>
-          </dl>
-        </article>
-        <article>
-          <h3><strong>76%</strong> меньше памяти занимает процесс вкладки</h3>
-          <dl>
-            <div style="--value: 23.94%"><dt>VK Audiopad</dt><dd>235 МиБ</dd></div>
-            <div><dt>VK Музыка</dt><dd>982 МиБ</dd></div>
           </dl>
         </article>
         <article>
@@ -438,18 +431,33 @@
             <div><dt>VK Музыка</dt><dd>132 мс</dd></div>
           </dl>
         </article>
+        <article>
+          <h3><strong>76%</strong> меньше памяти занимает вкладка</h3>
+          <dl>
+            <div style="--value: 23.94%"><dt>VK Audiopad</dt><dd>235 МиБ</dd></div>
+            <div><dt>VK Музыка</dt><dd>982 МиБ</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h3><strong>75%</strong> меньше трафика при перезагрузке «Главной»</h3>
+          <dl>
+            <div style="--value: 25.16%"><dt>VK Audiopad</dt><dd>0,15 МБ</dd></div>
+            <div><dt>VK Музыка</dt><dd>0,59 МБ</dd></div>
+          </dl>
+        </article>
       </div>
 
       <details class="method">
-        <summary>Как мы измеряли</summary>
+        <summary>Результаты и условия замеров</summary>
         <div class="method-copy">
-          <p>27 декабря 2026 года мы сравнили оба плеера в&nbsp;Chrome&nbsp;159 на&nbsp;компьютере с&nbsp;Apple M4 Pro. Использовали один аккаунт и&nbsp;обычный кэш. Для каждого показателя взяли медиану пяти пар замеров</p>
-          <p>Засекали время до момента, когда уже можно нажать кнопку воспроизведения. Начало звука не&nbsp;измеряли. Возврат проверяли из&nbsp;«Моей музыки», когда оба раздела уже открывали в&nbsp;этом сеансе</p>
-          <p>Память измеряли отдельно через 5,7&nbsp;с после открытия. Сравнили резидентную память (RSS) процесса отрисовки каждой вкладки. Фоновые процессы и&nbsp;общий расход памяти браузера в&nbsp;сравнение не&nbsp;входили</p>
-          <p>Результат зависит от устройства, сети и&nbsp;действия. Например, при вводе нового запроса сайт показал первый трек раньше плеера — за&nbsp;1,82&nbsp;с против 2,41&nbsp;с</p>
+          <p><strong>В 20 из 20 сравнений</strong> после перезагрузки кнопка воспроизведения становилась доступна раньше в&nbsp;Audiopad. Это касается «Главной», «Моей музыки», результатов поиска и&nbsp;страницы артиста. Время до&nbsp;начала звука в&nbsp;замер не&nbsp;входит</p>
+          <p><strong>В&nbsp;8,7 раза быстрее</strong> можно вернуться из&nbsp;«Моей музыки» на&nbsp;«Главную». Обратный переход быстрее в&nbsp;5,8&nbsp;раза — 17,1&nbsp;мс вместо 99,5&nbsp;мс. При вводе нового запроса быстрее сайт VK&nbsp;Музыки — 1,82&nbsp;с против 2,41&nbsp;с</p>
+          <p><strong>Память</strong> — объём оперативной памяти процесса отрисовки «Главной» через 5,7&nbsp;с после открытия (RSS). Фоновые процессы и&nbsp;остальные вкладки сюда не&nbsp;входят</p>
+          <p><strong>Трафик</strong> — объём успешных сетевых ответов для основной страницы за&nbsp;первые 8&nbsp;с после перезагрузки «Главной». У&nbsp;плеера таких ответов 3, у&nbsp;сайта — 56. Без файлов из&nbsp;кэша, фоновых процессов, аудио, видео и&nbsp;установки расширения</p>
+          <p class="method-note">VK&nbsp;Audiopad и&nbsp;сайт VK&nbsp;Музыки, 27&nbsp;декабря 2026&nbsp;года. Chrome&nbsp;159, Apple M4&nbsp;Pro, один аккаунт, обычный кэш. Для каждого показателя приведена медиана пяти пар замеров. Результаты зависят от&nbsp;устройства, сети, кэша и&nbsp;рекомендаций</p>
         </div>
         <div class="references">
-          <a class="text-link" href="https://github.com/vissh/vkui-audiopad/blob/9e2ddcbc4f5f233701f7430826275a982fc2d61c/docs/ai/evidence/rendering.md#separate-site-comparison">Методика на GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="text-link" href="https://github.com/vissh/vkui-audiopad/blob/9e2ddcbc4f5f233701f7430826275a982fc2d61c/docs/ai/evidence/rendering.md#separate-site-comparison">Замеры скорости и памяти на GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
           <a class="text-link" href="assets/measurements.csv" download>Скачать замеры в CSV <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </details>
