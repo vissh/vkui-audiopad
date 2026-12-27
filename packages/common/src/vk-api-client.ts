@@ -73,7 +73,8 @@ export const getStreamMixAudios = async (signal?: AbortSignal, mixId = 'common',
     signal
   )
 
-  return toTrackItemFromAPIResponse(resp)
+  // Chrome's service worker has no display density. Size the 48 px Mix icon for a 2x display there.
+  return toTrackItemFromAPIResponse(resp, 48 * (globalThis.devicePixelRatio || 2))
 }
 
 export const getStreamMixSettings = async (userId: string, signal?: AbortSignal): Promise<MixSettings> => {
@@ -108,10 +109,10 @@ export const getAudioSearchSuggestions = async (userId: string, query: string, s
 // and feed the old al_audio.php?act=load_catalog_section endpoint with it.
 // The optional page url selects an artist subpage section (releases,
 // featuring_releases, top_audios, ...).
-export const getArtistCatalogSectionId = async (artistId: string, pageUrl?: string): Promise<string | null> => {
+export const getArtistCatalogSectionId = async (artistId: string, pageUrl?: string, signal?: AbortSignal): Promise<string | null> => {
   const params: Record<string, string> = {
     artist_id: artistId,
-    need_blocks: '1',
+    need_blocks: '0',
     ref: ''
   }
   if (pageUrl != null) {
@@ -121,7 +122,8 @@ export const getArtistCatalogSectionId = async (artistId: string, pageUrl?: stri
   const resp = await request(
     `https://api.vk.ru/method/catalog.getAudioArtist?v=${QUERY_API_VERSION}&client_id=${VK_APP_ID}`,
     'POST',
-    params
+    params,
+    signal
   )
 
   return firstSectionId(resp)
@@ -135,14 +137,15 @@ export const getArtistCatalog = async (artistId: string, signal?: AbortSignal): 
 // "Show all" links of general/explore/my-music blocks point to
 // /audios<ownerId>?section=<name>&block=<block> pages; their section id
 // is resolved via catalog.getAudio with the page url.
-export const getAudioCatalogSectionId = async (pageUrl: string): Promise<string | null> => {
+export const getAudioCatalogSectionId = async (pageUrl: string, signal?: AbortSignal): Promise<string | null> => {
   const resp = await request(
     `https://api.vk.ru/method/catalog.getAudio?v=${QUERY_API_VERSION}&client_id=${VK_APP_ID}`,
     'POST',
     {
       url: pageUrl,
-      need_blocks: '1'
-    }
+      need_blocks: '0'
+    },
+    signal
   )
 
   return firstSectionId(resp)

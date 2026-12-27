@@ -1,6 +1,5 @@
 import { commonTypes } from '@vk-audiopad/common'
-import { useSyncExternalStore } from 'react'
-import { atom } from '@/shared/lib/atom'
+import { atom, useAtomValue } from '@/shared/lib/atom'
 import { onActiveTabChanged } from '@/shared/model'
 
 const deletedTracks = new Map<string, commonTypes.TrackItem>()
@@ -51,4 +50,7 @@ onActiveTabChanged(activeTab => {
   if (activeTab.tab !== commonTypes.ContentTab.UNKNOWN) deletedTrackForRestore.clear()
 })
 
-export const useRestoreWindow = (pending: boolean): number | null => useSyncExternalStore(restoreWindow.subscribe, () => pending ? restoreWindow.get() : null)
+export const useRestoreWindow = (pending: boolean): number | null => {
+  const version = useAtomValue(restoreWindow, pending)
+  return pending ? version : null
+}

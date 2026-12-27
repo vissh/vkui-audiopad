@@ -23,9 +23,10 @@ const setup = async () => {
   const { FollowIcon } = await import('@/features/follow-album')
   const { AddToMyMusicButton } = await import('@/features/add-to-my-music')
   const { Notification } = await import('@/shared/ui/notification')
-  const mount = (children: ReactNode) => render(createElement(QueryClientProvider, { client: new QueryClient(), children: createElement(ConfigProvider, { platform: Platform.ANDROID, children: createElement(AdaptivityProvider, {}, children, createElement(Notification)) }) }))
+  const client = new QueryClient()
+  const mount = (children: ReactNode) => render(createElement(QueryClientProvider, { client, children: createElement(ConfigProvider, { platform: Platform.ANDROID, children: createElement(AdaptivityProvider, {}, children, createElement(Notification)) }) }))
   const album = (ownerId: string, id = 'same') => ({ ...playlist([], id), ownerId, followHash: 'synthetic', coverUrl: '', gridCoverUrls: [], authorLine: '', authorName: '', infoLine: '' })
-  return { ...browser, network, FollowIcon, AddToMyMusicButton, mount, album }
+  return { ...browser, client, network, FollowIcon, AddToMyMusicButton, mount, album }
 }
 
 it('keeps equal album IDs from different owners independent and does not open the surrounding card', async () => {
@@ -40,6 +41,33 @@ it('keeps equal album IDs from different owners independent and does not open th
   await within(screen.getByTestId('first')).findByRole('button', { name: 'Удалить плейлист из моей музыки' })
   expect(within(screen.getByTestId('second')).getByRole('button', { name: 'Добавить плейлист в мою музыку' })).not.toBeNull()
   expect(open).not.toHaveBeenCalled()
+})
+
+it('marks show-all collections for refresh after following and unfollowing without losing the active cursor', async () => {
+  const page = await setup()
+  const { useQuery } = await import('@tanstack/react-query')
+  const key = ['albums', '1', 'library']
+  const other = ['albums', '2', 'library']
+  const data = { sectionId: 'section', nextFrom: 'B', blocks: [] }
+  const reload = vi.fn(async () => ({ ...data, nextFrom: 'A' }))
+  const ActiveCollection = () => {
+    useQuery({ queryKey: key, queryFn: reload, staleTime: Infinity })
+    return createElement(page.FollowIcon, { album: page.album('2') })
+  }
+  page.client.setQueryData(key, data)
+  page.client.setQueryData(other, data)
+  page.mount(createElement(ActiveCollection))
+  const add = 'Добавить плейлист в мою музыку'
+  const remove = 'Удалить плейлист из моей музыки'
+  for (const followed of [true, false]) {
+    page.network.mockResolvedValueOnce(Response.json({ payload: [0, [{ is_followed: followed }]] }))
+    fireEvent.click(await screen.findByRole('button', { name: followed ? add : remove }))
+    await screen.findByRole('button', { name: followed ? remove : add })
+    expect(page.client.getQueryState(key)).toMatchObject({ isInvalidated: true, data })
+    expect(page.client.getQueryState(other)?.isInvalidated).toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+    act(() => { page.client.setQueryData(key, data) })
+  }
 })
 
 it('shares pending follow state across duplicate cards and retains concurrent results for different albums', async () => {
@@ -69,12 +97,15 @@ it('shares pending follow state across duplicate cards and retains concurrent re
 
 it('keeps a failed follow unchanged and shows safe feedback', async () => {
   const page = await setup()
+  const key = ['albums', '1', 'library']
+  page.client.setQueryData(key, { sectionId: 'section', nextFrom: 'B', blocks: [] })
   page.network.mockResolvedValueOnce(new Response('{"payload":[0,[{"unexpected":"synthetic-private-value"}]]}'))
   page.mount(createElement(page.FollowIcon, { album: page.album('1') }))
   fireEvent.click(await screen.findByRole('button', { name: 'Добавить плейлист в мою музыку' }))
   await screen.findByText('Не удалось изменить плейлист. Проверьте библиотеку VK перед повторной попыткой')
   expect(screen.queryByText(/synthetic-private/)).toBeNull()
   expect(screen.queryByRole('button', { name: 'Удалить плейлист из моей музыки' })).toBeNull()
+  expect(page.client.getQueryState(key)?.isInvalidated).toBe(false)
 })
 
 it('disables duplicate add requests, preserves the successful ID/metadata and invokes no success callback on failure', async () => {

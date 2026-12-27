@@ -80,5 +80,18 @@ export const Pages: FC = () => {
 const RetainedPage = ({ active, tab, label, children }: { active: boolean, tab: commonTypes.ClickableContentTabs, label: string, children: ReactNode }) => {
   const [opened, setOpened] = useState(active)
   if (active && !opened) setOpened(true)
-  return <div id={'tab-content-' + tab} role='tabpanel' aria-label={label} hidden={!active} inert={!active}><PageActivityContext.Provider value={active}>{(active || opened) && children}</PageActivityContext.Provider></div>
+  const queue = tab === commonTypes.ContentTab.CURRENT_PLAYLIST
+  return (
+    <div
+      id={'tab-content-' + tab}
+      role='tabpanel'
+      aria-label={label}
+      className={queue ? 'vkap_queue_panel' : undefined}
+      hidden={!active}
+      aria-hidden={queue ? !active : undefined}
+      inert={!queue && !active}
+    >
+      <PageActivityContext.Provider value={active}>{(active || opened) && children}</PageActivityContext.Provider>
+    </div>
+  )
 }

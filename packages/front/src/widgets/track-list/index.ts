@@ -1,4 +1,7 @@
 export { TrackGallery } from './ui/TrackGallery'
 export { TrackList } from './ui/TrackList'
+export { TrackRows } from './ui/TrackRows'
 export { Track } from './ui/Track'
+export { usePlayFromPlaylist } from './model/use-play-from-playlist'
 export { getTrackState } from './ui/utils'
+export { TrackDetailsPending } from './model/details-pending'

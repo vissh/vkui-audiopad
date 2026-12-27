@@ -35,10 +35,11 @@ const setup = async (tab: 'my-music' | 'explore' = 'my-music', active = true) =>
   const playlists = deferred<Awaited<ReturnType<typeof vkPlaylists.getPlaylists>>>()
   const fetchLegacy = vi.fn((_userId: string, _signal?: AbortSignal) => legacy.promise)
   const fetchHomeHighlights = vi.fn((_userId: string, _signal?: AbortSignal) => token.promise)
+  const fetchMorePlaylistTracks = vi.fn(async () => ({ playlist: playlist(['1_3']) }))
   const fetchCatalogSection = vi.fn(async () => tokenPage([]))
   vi.doMock('../../packages/front/src/pages/my-music/api/fetchers', () => ({ fetchMyMusic: fetchLegacy }))
   vi.doMock('../../packages/front/src/pages/explore/api/fetchers', () => ({ fetchExplore: fetchLegacy, fetchMoreExplore: vi.fn() }))
-  vi.doMock('@/shared/api', async original => ({ ...await original<typeof import('@/shared/api')>(), fetchHomeHighlights, fetchCatalogSection }))
+  vi.doMock('@/shared/api', async original => ({ ...await original<typeof import('@/shared/api')>(), fetchHomeHighlights, fetchCatalogSection, fetchMorePlaylistTracks }))
   vi.doMock('@/widgets/navigation', () => ({ Navigation: () => null }))
   const common = await import('@vk-audiopad/common')
   const getPlaylists = vi.spyOn(common.vkPlaylists, 'getPlaylists').mockImplementation(async () => await playlists.promise)
@@ -224,4 +225,20 @@ it.each(['my-music', 'explore'] as const)('retains %s content and refreshes inva
   await waitFor(() => { expect(page.fetchLegacy).toHaveBeenCalledTimes(2) })
   expect(page.fetchHomeHighlights).toHaveBeenCalledTimes(2)
   expect(screen.getByRole('button', { name: 'Воспроизвести 1_1' })).toBe(first)
+})
+
+it('keeps loaded My music tracks in the query and out of page request variables', async () => {
+  vi.stubGlobal('IntersectionObserver', class { observe () {} unobserve () {} disconnect () {} })
+  const page = await setup()
+  const last = tracks('last', 'Аудиозаписи', '1_2')
+  last.playlist = { ...last.playlist, hasMore: true, nextOffset: 'next' }
+  await page.resolveLegacy({ ...myPage(), lastTracksCatalogBlock: last })
+  fireEvent.click(await screen.findByRole('button', { name: 'Показать ещё' }))
+  await waitFor(() => {
+    const data = page.client.getQueryData<FetchMyMusicResult>(['myMusic', '1'])
+    expect(data?.lastTracksCatalogBlock?.playlist.tracks.map(track => track.id)).toEqual(['1_2', '1_3'])
+  })
+  expect(page.client.getMutationCache().getAll().map(mutation => mutation.state.variables)).toEqual([
+    { userId: '1', playlist: { ...last.playlist, tracks: [] } }
+  ])
 })

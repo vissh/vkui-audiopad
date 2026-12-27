@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { vkApiClient, type commonTypes } from '@vk-audiopad/common'
-import { fetchMorePlaylistTracks, fetchPlaylist, type FetchPlaylistResult } from '@/shared/api'
-import { canAppendPlaylist, mergePlaylistPage } from '@/shared/lib/pagination'
+import { catalogStaleTime, fetchMorePlaylistTracks, fetchPlaylist, type FetchPlaylistResult } from '@/shared/api'
+import { canAppendPlaylist, mergePlaylistPage, usesEmbeddedTracks } from '@/shared/lib/pagination'
 
 type MoreArgs = { userId: string, fromId: string, source: commonTypes.Playlist, playlist: commonTypes.Playlist }
 const queryKey = (userId: string, source: commonTypes.Playlist, fromId: string) => ['blockPlaylist', userId, source.ownerId, source.id, source.blockId, fromId] as const
 
 export const useBlockPlaylistData = (userId: string, playlist: commonTypes.Playlist, fromId: string) => {
+  const embedded = usesEmbeddedTracks(playlist)
   return useQuery({
     queryKey: queryKey(userId, playlist, fromId),
-    queryFn: async ({ signal }) => playlist.tracks.length > 0 && (playlist.blockId === playlist.id || playlist.isRadio || playlist.isVkMix) ? { playlist } : await fetchPlaylist({ fromId, playlist }, signal),
+    queryFn: async ({ signal }) => playlist.tracks.length > 0 && embedded ? { playlist } : await fetchPlaylist({ fromId, playlist }, signal),
+    staleTime: embedded ? 0 : catalogStaleTime,
     refetchOnWindowFocus: false,
     enabled: userId.length > 0,
     retry: (failureCount, error) => failureCount < 2 && !(

@@ -10,7 +10,7 @@ export const fetchAlbums = async (showAllLink: string, signal?: AbortSignal): Pr
   if (url.protocol === 'https:' && ['vk.ru', 'vk.com'].includes(url.hostname) && /^\/audios-?[1-9]\d*$/.test(url.pathname) && (!url.search || url.searchParams.get('section') === 'all')) {
     // Restore older author links as owner libraries. The all tab returns the account catalog.
     const ownerLink = url.search === '?section=all' ? `https://vk.ru${url.pathname}` : url.href
-    const sectionId = await vkApiClient.getAudioCatalogSectionId(ownerLink)
+    const sectionId = await vkApiClient.getAudioCatalogSectionId(ownerLink, signal)
     signal?.throwIfAborted()
     if (sectionId == null) throw new vkApiClient.VKApiError('format')
     return { ...await fetchCatalogSection(sectionId, '', signal), tokenCatalog: true }
@@ -19,7 +19,7 @@ export const fetchAlbums = async (showAllLink: string, signal?: AbortSignal): Pr
   if (token != null && new URL(showAllLink, 'https://vk.ru').pathname.startsWith('/music/catalog/')) {
     return { ...await fetchCatalogSection(token, '', signal), tokenCatalog: true }
   }
-  const sectionId = await resolveSectionId(showAllLink)
+  const sectionId = await resolveSectionId(showAllLink, signal)
   signal?.throwIfAborted()
   if (sectionId == null) {
     throw new Error('Albums sectionId not found')
@@ -28,7 +28,7 @@ export const fetchAlbums = async (showAllLink: string, signal?: AbortSignal): Pr
   return await fetchMoreAlbums({ nextFrom: '', sectionId }, signal)
 }
 
-const resolveSectionId = async (showAllLink: string): Promise<string | null> => {
+const resolveSectionId = async (showAllLink: string, signal?: AbortSignal): Promise<string | null> => {
   const token = catalogLink.sectionIdFromShowAllLink(showAllLink)
   if (token != null) {
     return token
@@ -36,12 +36,12 @@ const resolveSectionId = async (showAllLink: string): Promise<string | null> => 
 
   const artistLink = catalogLink.parseArtistShowAllLink(showAllLink)
   if (artistLink != null) {
-    return await vkApiClient.getArtistCatalogSectionId(artistLink.artistId, artistLink.url)
+    return await vkApiClient.getArtistCatalogSectionId(artistLink.artistId, artistLink.url, signal)
   }
 
   const audioSectionLink = catalogLink.parseAudioSectionShowAllLink(showAllLink)
   if (audioSectionLink != null) {
-    return await vkApiClient.getAudioCatalogSectionId(audioSectionLink.url)
+    return await vkApiClient.getAudioCatalogSectionId(audioSectionLink.url, signal)
   }
 
   return null
@@ -54,7 +54,7 @@ export const fetchMoreAlbums = async (args: FetchNextSectionArgs, signal?: Abort
     section_id: args.sectionId,
     start_from: args.nextFrom
   }, signal)
-
+  signal?.throwIfAborted()
   const playlistsPayload = cast.castToJSONObject(vkClient.parseResponsePayload(resp, [1, 1]))
 
   return {

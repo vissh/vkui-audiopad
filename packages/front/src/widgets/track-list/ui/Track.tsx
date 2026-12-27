@@ -1,5 +1,5 @@
 import { commonTypes } from '@vk-audiopad/common'
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useContext, useMemo, useRef, useState } from 'react'
 import { AddToMyMusicButton } from '@/features/add-to-my-music'
 import { AddToQueueButton } from '@/features/add-to-queue'
 import { DeleteFromMyMusicButton, DeleteFromMyMusicWithRestoreButton } from '@/features/delete-from-my-music'
@@ -11,27 +11,73 @@ import { SimilarButton } from '@/features/similar'
 import { TrackMixButton } from '@/features/track-mix'
 import { useHasCurrentPlaylist, useTrackPlayback } from '@/entities/active-track'
 import { useSessionUserId } from '@/entities/session'
-import { TrackCell } from '@/entities/track'
+import { TrackCell, type TrackState } from '@/entities/track'
+import { TrackDetailsPending } from '../model/details-pending'
 import { getActionButtons, getTrackState } from './utils'
 
-interface TrackProps {
-  playlist: commonTypes.Playlist
-  track: commonTypes.TrackItem
-}
+type TrackProps = { track: commonTypes.TrackItem } & (
+  | { playlist: commonTypes.Playlist }
+  | { isRadio: boolean, onPlay: (state: TrackState, id: string) => void }
+)
 
-export const Track = memo(function Track ({ playlist, track: originalTrack }: TrackProps) {
-  const userId = useSessionUserId()
-  const currentPlaylistExists = useHasCurrentPlaylist()
-
-  const [track, setTrack] = useState(originalTrack)
-  const [addedToMyMusic, setAddedToMyMusic] = useState(false)
+export const Track = memo(function Track (props: TrackProps) {
+  const [localTrack, setLocalTrack] = useState<commonTypes.TrackItem | null>(null)
+  const track = localTrack ?? props.track
   const [deletedInWindow, setDeletedInWindow] = useState<number | null>(null)
   const deletedFromMyMusic = deletedInWindow != null
-  const playback = useTrackPlayback(track.id)
+  // A library copy can have a different ID from the item in the playback queue.
+  const playback = useTrackPlayback(props.track.id)
 
   const restoreWindow = useRestoreWindow(deletedFromMyMusic)
+  const source = (props.track.flags & commonTypes.TrackFlagBit.CLAIMED) !== 0 ? props.track : track
+  const trackState = getTrackState(source, playback == null ? null : track, playback === 'played')
+
+  const artist = useMemo(() => <SearchArtist track={track} />, [track])
+
+  if (deletedInWindow != null && deletedInWindow !== restoreWindow) return null
+
+  return (
+    <TrackCell
+      title={track.title}
+      artist={artist}
+      duration={track.duration}
+      image={track.image}
+      artwork={track.artwork}
+      trackState={trackState}
+      removed={deletedFromMyMusic}
+      onClick={() => {
+        if ('playlist' in props) playOrPause(trackState, props.track.id, props.playlist)
+        else props.onPlay(trackState, props.track.id)
+      }}
+      actions={
+        <TrackActions
+          track={track}
+          isRadio={'playlist' in props ? props.playlist.isRadio : props.isRadio}
+          selected={playback != null}
+          deletedFromMyMusic={deletedFromMyMusic}
+          setLocalTrack={setLocalTrack}
+          setDeletedInWindow={setDeletedInWindow}
+        />
+      }
+    />
+  )
+})
+
+interface TrackActionsProps {
+  track: commonTypes.TrackItem
+  isRadio: boolean
+  selected: boolean
+  deletedFromMyMusic: boolean
+  setLocalTrack: (track: commonTypes.TrackItem | null) => void
+  setDeletedInWindow: (value: number | null) => void
+}
+
+const TrackActions = memo(function TrackActions ({ track, isRadio, selected, deletedFromMyMusic, setLocalTrack, setDeletedInWindow }: TrackActionsProps) {
+  const pending = useContext(TrackDetailsPending)
+  const userId = useSessionUserId()
+  const currentPlaylistExists = useHasCurrentPlaylist()
+  const [addedToMyMusic, setAddedToMyMusic] = useState(false)
   const deleteWindow = useRef(deletedTrackForRestore.window())
-  const trackState = getTrackState(track, playback == null ? null : track, playback === 'played')
 
   // Only play-next availability depends on the selected track.
   const actionButtons = useMemo(() => getActionButtons({
@@ -44,10 +90,9 @@ export const Track = memo(function Track ({ playlist, track: originalTrack }: Tr
     deletedFromMyMusic
   }), [userId, track, currentPlaylistExists, addedToMyMusic, deletedFromMyMusic])
 
-  const artist = useMemo(() => <SearchArtist track={track} />, [track])
   const actions = useMemo(() => (
     <>
-      {!deletedFromMyMusic && !playlist.isRadio && <TrackMixButton track={track} size='s' />}
+      {!deletedFromMyMusic && !isRadio && <TrackMixButton track={track} size='s' />}
       {actionButtons.has('similar') && (
         <SimilarButton
           size='s'
@@ -64,7 +109,7 @@ export const Track = memo(function Track ({ playlist, track: originalTrack }: Tr
           track={track}
           onAfterAdd={(newTrack) => {
             setAddedToMyMusic(true)
-            setTrack(newTrack)
+            setLocalTrack(newTrack)
           }}
         />
       )}
@@ -76,7 +121,7 @@ export const Track = memo(function Track ({ playlist, track: originalTrack }: Tr
           onAfterDelete={() => {
             deletedTrackForRestore.remove(track)
             setAddedToMyMusic(false)
-            setTrack(originalTrack)
+            setLocalTrack(null)
           }}
         />
       )}
@@ -87,7 +132,7 @@ export const Track = memo(function Track ({ playlist, track: originalTrack }: Tr
           onBeforeDelete={() => { deleteWindow.current = deletedTrackForRestore.window() }}
           onAfterDelete={() => {
             deletedTrackForRestore.add(track, deleteWindow.current)
-            setTrack({ ...track, flags: track.flags | commonTypes.TrackFlagBit.CLAIMED })
+            setLocalTrack({ ...track, flags: track.flags | commonTypes.TrackFlagBit.CLAIMED })
             setDeletedInWindow(deleteWindow.current)
           }}
         />
@@ -97,26 +142,19 @@ export const Track = memo(function Track ({ playlist, track: originalTrack }: Tr
         <RestoreButton
           track={track}
           onAfterRestore={() => {
-            setTrack(originalTrack)
+            setLocalTrack(null)
             setDeletedInWindow(null)
           }}
         />
       )}
     </>
-  ), [actionButtons, playlist.isRadio, userId, track, originalTrack, deletedFromMyMusic])
+  ), [actionButtons, isRadio, userId, track, deletedFromMyMusic, setLocalTrack, setDeletedInWindow])
 
-  if (deletedInWindow != null && deletedInWindow !== restoreWindow) return null
-
+  if (pending) return null
   return (
-    <TrackCell
-      title={track.title}
-      artist={artist}
-      duration={track.duration}
-      image={track.image}
-      trackState={trackState}
-      removed={deletedFromMyMusic}
-      onClick={() => { playOrPause(trackState, track.id, playlist) }}
-      actions={<>{playback == null && actionButtons.has('addToQueue') && <AddToQueueButton track={track} />}{actions}</>}
-    />
+    <>
+      {!selected && actionButtons.has('addToQueue') && <AddToQueueButton track={track} />}
+      {actions}
+    </>
   )
 })

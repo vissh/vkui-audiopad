@@ -1,6 +1,7 @@
 import { commonTypes, commonUtils, initialState } from '@vk-audiopad/common'
 import { storageAtom, useAtomValue } from '../lib/atom'
 import { usePageActive } from '../lib/page-activity'
+import { playlistPageBase, usesEmbeddedTracks } from '../lib/pagination'
 
 const activeTabAtom = storageAtom({
   key: 'activeTab',
@@ -24,8 +25,20 @@ export const useActiveTab = () => {
   return useAtomValue(activeTabAtom, usePageActive())
 }
 
-export const setActiveTab = (tab: commonTypes.ActiveTabs): void => {
-  activeTabAtom.set(tab)
+const withoutPreviews = (tab: commonTypes.ActiveTabs): commonTypes.ActiveTabs => {
+  if (tab.tab !== commonTypes.ContentTab.PLAYLIST || !tab.playlist.tracks.length || usesEmbeddedTracks(tab.playlist)) return tab
+  return { ...tab, playlist: playlistPageBase(tab.playlist) }
+}
+
+export const setActiveTab = (next: commonTypes.ActiveTabs): void => {
+  const tab = withoutPreviews(next)
+  if (!commonUtils.isTabWithHistory(tab) || tab.history == null) {
+    activeTabAtom.set(tab)
+    return
+  }
+  // Keep the detail-page marker, but never serialize a breadcrumb's own history.
+  const history = tab.history.map(page => withoutPreviews(commonUtils.isTabWithHistory(page) && page.history?.length ? { ...page, history: [] } : page))
+  activeTabAtom.set({ ...tab, history })
 }
 
 export const onActiveTabChanged = (watcher: (activeTab: commonTypes.ActiveTabs) => void) => {

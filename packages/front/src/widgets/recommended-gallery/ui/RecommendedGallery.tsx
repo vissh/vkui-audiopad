@@ -26,6 +26,7 @@ export const RecommendedGallery: FC<RecommendedGalleryProps> = ({ isPending, tit
             {albums.map((album, cardIndex) => (
               <RecommendedPlaylist
                 key={cardIndex}
+                eager={cardIndex < 4}
                 album={album}
                 action={<PlayPlaylistButton userId={userId} album={album} />}
                 onClick={() => { openPlaylistPage(userId, album) }}

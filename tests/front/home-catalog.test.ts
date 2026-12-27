@@ -50,6 +50,85 @@ it('preserves server group order, titles, category destinations, recommendation 
   expect(page.blocks[4]).toMatchObject({ dataType: 'tracks', playlist: { tracks: [{ id: '-2_20', title: 'Server track' }] } })
 })
 
+it.each([[1, 68], [2, 135]])('uses the smallest suitable %dx track icons in catalog and embedded previews', async (ratio, pixels) => {
+  vi.stubGlobal('devicePixelRatio', ratio)
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const image = (size: number) => `https://img.invalid/album?size=${size}x${size}`
+  const thumb = { photo_68: image(68), photo_135: image(135), photo_600: image(600), photo_1200: image(1200) }
+  const item = { owner_id: 1, id: 12, thumb }
+  const { blocks } = parseTokenCatalog({
+    response: {
+      section: {
+        id: 'home',
+        blocks: [
+          { id: 'tracks', data_type: 'music_audios', audios_ids: ['1_12'] },
+          { id: 'albums', data_type: 'music_recommended_playlists', playlists_ids: ['1_1'] }
+        ]
+      },
+      playlists: [{ id: 1, owner_id: 1, title: 'Collection' }],
+      recommended_playlists: [{ id: 1, owner_id: 1, audios: [item] }]
+    }
+  })
+  const expected = { image: image(pixels), artwork: image(600) }
+  expect(blocks[0]).toMatchObject({ playlist: { tracks: [expected] } })
+  expect(blocks[1]).toMatchObject({ albums: [{ tracks: [expected] }] })
+})
+
+it('keeps full playback artwork and delivers smaller variants only to square thumbnails', async () => {
+  await setup()
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const { AlbumCell } = await import('@/entities/album')
+  const { ConfigProvider } = await import('@vkontakte/vkui')
+  const photo = { photo_135: 'https://images.invalid/a?size=135x135', photo_300: 'https://images.invalid/a?size=300x300', photo_600: 'https://images.invalid/a?size=600x600' }
+  const { blocks } = parseTokenCatalog({
+    response: {
+      section: { id: 'section', blocks: [{ id: 'albums', data_type: 'music_playlists', playlists_ids: ['2_10'] }, { id: 'tracks', data_type: 'music_audios', audios_ids: ['2_5'] }] },
+      playlists: [{ id: 10, owner_id: 2, title: 'Playlist', photo }],
+      audios: [{ id: 5, owner_id: 2, title: 'Track', thumb: photo }]
+    }
+  })
+  expect(blocks[1]).toMatchObject({ playlist: { tracks: [{ image: photo.photo_135, artwork: photo.photo_600 }] } })
+  if (!('albums' in blocks[0])) throw new Error('Missing albums')
+  const album = blocks[0].albums[0]
+  expect(album.coverUrl).toBe(photo.photo_600)
+  render(createElement(ConfigProvider, { children: createElement(AlbumCell, { album, onClick: vi.fn() }) }))
+  const cover = document.querySelector('img')!
+  expect(cover.getAttribute('srcset')).toBe(`${photo.photo_300} 300w, ${photo.photo_600} 600w`)
+  expect(cover.getAttribute('sizes')).toBe('144px')
+  fireEvent.error(cover)
+  expect(document.querySelector('img')?.getAttribute('srcset')).toBeNull()
+  expect(document.querySelector('img')?.getAttribute('src')).toBe(photo.photo_600)
+})
+
+it('offers 2x and 3x banners with the original fallback and excludes unrelated sizes', async () => {
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const { CatalogTiles } = await import('@/shared/ui/catalog-tiles')
+  const original = { width: 1400, height: 700, url: 'https://images.invalid/original.jpg' }
+  const preview = { width: 1050, height: 525, url: 'https://images.invalid/preview.jpg' }
+  const small = { width: 700, height: 350, url: 'https://images.invalid/small.jpg' }
+  const banners = [[preview, small], [{ ...preview, url: 'javascript:bad' }], [{ ...small, height: 400 }]].map((photos, id) => ({
+    id, title: 'Promo', images: [original, ...photos], click_action: { action: { type: 'open_url', url: '/music/album/-20_30' } }
+  }))
+  const [block] = parseTokenCatalog({
+    response: {
+      section: { id: 'promo', blocks: [{ id: 'banners', data_type: 'catalog_banners', layout: { name: 'promo_banners_slider' }, catalog_banner_ids: [0, 1, 2] }] },
+      catalog_banners: banners
+    }
+  }).blocks
+  if (block.dataType !== 'links') throw new Error('Missing banners')
+  expect(block.links.map(link => link.bannerSrcSet)).toEqual([`${small.url} 700w, ${preview.url} 1050w, ${original.url} 1400w`, undefined, undefined])
+  render(createElement(CatalogTiles, { items: block.links, layout: 'banners', onSelect: vi.fn() }))
+  const banner = document.querySelector('img')!
+  expect(banner.getAttribute('sizes')).toBe('350px')
+  expect(banner.getAttribute('srcset')).toBe(block.links[0].bannerSrcSet)
+  fireEvent.error(banner)
+  expect(banner.hasAttribute('srcset')).toBe(false)
+  expect(banner.getAttribute('src')).toBe(original.url)
+  fireEvent.error(banner)
+  expect(banner.hasAttribute('srcset')).toBe(false)
+  expect(banner.hidden).toBe(true)
+})
+
 it('selects the advertised default section and rejects malformed roots safely', async () => {
   const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
   expect(parseTokenCatalog({ response: { catalog: { default_section: 'home', sections: [{ id: 'other' }, { id: 'home', blocks: [] }] } } })).toEqual({ sectionId: 'home', nextFrom: '', blocks: [] })
@@ -102,7 +181,47 @@ it('resolves root catalog pointers and carries the exact section cursor through 
   await fetchCatalogSection('synthetic-home', 'opaque-next')
   expect(network).toHaveBeenCalledTimes(3)
   expect(new URLSearchParams(String(network.mock.calls[0][1]?.body)).get('url')).toBe('https://vk.ru/audios1?section=general')
+  expect(new URLSearchParams(String(network.mock.calls[0][1]?.body)).get('need_blocks')).toBe('1')
   expect(new URLSearchParams(String(network.mock.calls[2][1]?.body)).get('start_from')).toBe('opaque-next')
+})
+
+it('requests a section pointer without its unused blocks only when resolving a link', async () => {
+  await setup()
+  const network = vi.fn(async (_input: string, _init?: RequestInit) => Response.json({ response: { catalog: { sections: [{ id: 'section' }] } } }))
+  vi.stubGlobal('fetch', network)
+  const { vkApiClient } = await import('@vk-audiopad/common')
+  await expect(vkApiClient.getArtistCatalogSectionId('artist', 'https://vk.ru/artist/artist/releases')).resolves.toBe('section')
+  await expect(vkApiClient.getAudioCatalogSectionId('https://vk.ru/audios2')).resolves.toBe('section')
+  await vkApiClient.getArtistCatalog('artist')
+  expect(network.mock.calls.map(([, init]) => new URLSearchParams(String(init?.body)).get('need_blocks'))).toEqual(['0', '0', '1'])
+})
+
+it('keeps the fast default section size and follows the server cursor', async () => {
+  await setup()
+  const network = vi.fn(async (_input: string, _init?: RequestInit) => Response.json({ response: { section: { id: 'section', blocks: [], next_from: 'next' } } }))
+  vi.stubGlobal('fetch', network)
+  const { fetchAlbums, fetchMoreAlbums } = await import('../../packages/front/src/pages/albums/api/fetchers')
+  const link = '/music/catalog/section'
+  const grid = await fetchAlbums(link)
+  await fetchMoreAlbums(grid)
+  const params = network.mock.calls.map(([, init]) => new URLSearchParams(String(init?.body)))
+  expect(params.map(body => body.get('count'))).toEqual([null, null])
+  expect(params.map(body => body.get('start_from'))).toEqual([null, 'next'])
+  expect(params.every(body => body.get('need_blocks') === '1')).toBe(true)
+})
+
+it('aborts the pointer request when leaving an artist collection before it arrives', async () => {
+  await setup()
+  const controller = new AbortController()
+  const network = vi.fn(async (_input: string, _init?: RequestInit) => await new Promise<Response>(() => {}))
+  vi.stubGlobal('fetch', network)
+  const { fetchAlbums } = await import('../../packages/front/src/pages/albums/api/fetchers')
+  const pending = expect(fetchAlbums('/artist/artist/releases', controller.signal)).rejects.toBe('left')
+  await vi.waitFor(() => { expect(network).toHaveBeenCalledOnce() })
+  controller.abort('left')
+  await pending
+  expect(network.mock.calls[0][1]?.signal?.aborted).toBe(true)
+  expect(network).toHaveBeenCalledOnce()
 })
 
 it('renders categories as named VKUI buttons and navigates inside the extension', async () => {
@@ -294,10 +413,15 @@ it('keeps radio following independent of playback and adopts a later authoritati
   const { playlist, track } = await import('../helpers/playback')
   const { CatalogBlockDataType } = await import('@/shared/types')
   const client = new QueryClient()
+  const current = ['albums', '1', 'radio']
+  const other = ['albums', '2', 'radio']
+  for (const key of [current, other]) client.setQueryData(key, { sectionId: 'radio', nextFrom: 'next', blocks: [] })
   const tree = (followed: boolean) => createElement(QueryClientProvider, { client, children: createElement(ConfigProvider, { children: createElement(AdaptivityProvider, { children: createElement(CatalogGallery, { userId: '1', mode: 'plain', isPending: false, loadingBlock: 'tracks', catalogBlock: { dataType: CatalogBlockDataType.TRACKS, blockId: 'radio', playlist: { ...playlist([]), isRadio: true, title: 'Радиостанции', tracks: [{ ...track('radio_24'), title: 'Synthetic FM', radioFollowed: followed }] } } }) }) }) })
   const view = render(tree(false))
   fireEvent.click(screen.getByRole('button', { name: 'Добавить в мою музыку: Synthetic FM' }))
   await screen.findByRole('button', { name: 'Удалить из моей музыки: Synthetic FM' })
+  expect(client.getQueryState(current)).toMatchObject({ isInvalidated: true, data: { nextFrom: 'next' } })
+  expect(client.getQueryState(other)?.isInvalidated).toBe(false)
   expect(network).toHaveBeenCalledOnce()
   expect(browser.api.runtime.sendMessage.mock.calls.some(([value]) => typeof value === 'object' && value != null && 'type' in value && value.type === 'active-track')).toBe(false)
   view.rerender(tree(true))
@@ -411,6 +535,63 @@ it('preserves separate artist Mix backgrounds and foreground portraits', async (
   expect(block.links[0]).toMatchObject({ image: 'https://images.invalid/background.png', foregroundImage: 'https://images.invalid/portrait.png' })
   render(createElement(ConfigProvider, { children: createElement(CatalogTiles, { items: block.links, layout: block.layout, onSelect: vi.fn() }) }))
   expect([...document.querySelectorAll('img')].map(image => image.getAttribute('src'))).toEqual(['https://images.invalid/background.png', 'https://images.invalid/portrait.png'])
+})
+
+it('uses smaller square portraits without changing the Mix background', async () => {
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const { CatalogTiles } = await import('@/shared/ui/catalog-tiles')
+  const { ConfigProvider } = await import('@vkontakte/vkui')
+  const portraits = [1500, 240, 360, 160, 72, 540].map(width => ({ width, height: width, url: `https://images.invalid/${width}` }))
+  const mix = { id: 'mix', title: 'Artist', mix_id: 'mix', action: { type: 'play_vk_mix' }, images: [{ url: 'https://images.invalid/bg', width: 320, height: 392 }], foreground_images: portraits }
+  const page = parseTokenCatalog({ response: { section: { id: 'home', blocks: [{ id: 'artists', data_type: 'action', layout: { name: 'large_slider' }, actions: [mix] }] } } })
+  const block = page.blocks[0]
+  if (block.dataType !== 'links') throw new Error('Expected Mix cards')
+  render(createElement(ConfigProvider, { children: createElement(CatalogTiles, { items: block.links, layout: block.layout, onSelect: vi.fn() }) }))
+  const [background, portrait] = Array.from(document.querySelectorAll('img'))
+  expect(background.getAttribute('src')).toBe('https://images.invalid/bg')
+  expect(background.hasAttribute('srcset')).toBe(false)
+  expect(portrait.getAttribute('srcset')).toBe('https://images.invalid/160 160w, https://images.invalid/360 360w, https://images.invalid/540 540w, https://images.invalid/1500 1500w')
+  expect(portrait.getAttribute('sizes')).toBe('137px')
+})
+
+it.each(['/audios2', '/artist/artist', '/music/curator/name'])('uses only square VK variants in a 48 px avatar for %s and retries the original', async url => {
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const { CatalogTiles } = await import('@/shared/ui/catalog-tiles')
+  const { ConfigProvider } = await import('@vkontakte/vkui')
+  const image = [400, 50, 100, 200].map(width => ({ width, height: width === 200 ? 150 : width, url: `https://images.invalid/${width}` }))
+  const page = parseTokenCatalog({
+    response: {
+      section: { id: 'home', blocks: [{ id: 'people', data_type: 'links', links_ids: ['person'] }] },
+      links: [{ id: 'person', title: 'Person', url, image }]
+    }
+  })
+  const block = page.blocks[0]
+  if (block.dataType !== 'links') throw new Error('Expected people')
+  render(createElement(ConfigProvider, { children: createElement(CatalogTiles, { items: block.links, layout: block.layout, onSelect: vi.fn() }) }))
+  const img = document.querySelector('img')!
+  expect(img.getAttribute('srcset')).toBe('https://images.invalid/50 50w, https://images.invalid/100 100w, https://images.invalid/400 400w')
+  expect(img.getAttribute('sizes')).toBe('48px')
+  fireEvent.error(img)
+  expect(document.querySelector('img')?.hasAttribute('srcset')).toBe(false)
+  expect(document.querySelector('img')?.getAttribute('src')).toBe('https://images.invalid/400')
+})
+
+it.each([
+  { widths: [143, 286, 1184, 592, 68, 40, 135, 80, 270, 34, 150, 300], chosen: [68, 135, 150, 270, 1184] },
+  { widths: [1500, 108, 72, 160, 540, 640, 240, 270], chosen: [72, 108, 160, 240, 1500] }
+])('picks small square versions for 48 px related artists from arbitrary VK sizes', async ({ widths, chosen }) => {
+  const { parseTokenCatalog } = await import('@/shared/lib/token-catalog')
+  const image = widths.map(width => ({ width, height: width, url: `https://images.invalid/${width}` }))
+  const page = parseTokenCatalog({
+    response: {
+      section: { id: 'related', blocks: [{ id: 'people', data_type: 'links', links_ids: ['artist'] }] },
+      links: [{ id: 'artist', title: 'Artist', url: '/artist/related', image }]
+    }
+  })
+  const block = page.blocks[0]
+  if (block.dataType !== 'links') throw new Error('Expected artists')
+  expect(block.links[0].image).toBe(`https://images.invalid/${Math.max(...widths)}`)
+  expect(block.links[0].avatarSrcSet).toBe(chosen.map(w => `https://images.invalid/${w} ${w}w`).join(', '))
 })
 
 it.each(['friends', 'artists'] as const)('keeps a neutral avatar and a usable named %s cell after an image failure', async layout => {

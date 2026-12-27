@@ -24,7 +24,16 @@ export const toTitlePlaylist = (playlist: commonTypes.JSONObject): commonTypes.P
 
 export const toAlbum = (raw: commonTypes.JSONValue): Album => {
   const playlist = cast.castToJSONObject(raw)
+  return toAlbumFromPlaylist(playlist, toTitlePlaylist(playlist))
+}
 
+export interface AlbumAuthorMarkup {
+  text: string
+  firstPath: string
+  artists: commonTypes.TrackArtist[]
+}
+
+export const toAlbumFromPlaylist = (playlist: commonTypes.JSONObject, source: commonTypes.Playlist, authors?: Map<string, AlbumAuthorMarkup>): Album => {
   const coverUrl = cast.safeCastToString(playlist.coverUrl)
   const htmlGridCovers = cast.safeCastToString(playlist.gridCovers)
 
@@ -44,28 +53,41 @@ export const toAlbum = (raw: commonTypes.JSONValue): Album => {
   }
 
   return {
-    ...toTitlePlaylist(playlist),
+    ...source,
     coverUrl: coverUrl.length > 0 ? coverUrl : gridCoverUrls.length > 0 ? gridCoverUrls[0] : '',
     gridCoverUrls,
-    ...readAlbumAuthor(playlist),
+    ...readAlbumAuthor(playlist, authors),
     infoLine: cast.safeCastToString(playlist.infoLine)
   }
 }
 
-const readAlbumAuthor = (playlist: commonTypes.JSONObject) => {
-  const line = cast.safeCastToString(playlist.authorLine)
-  const authorMarkup = /<a[\s>]/i.test(line) ? parseFromString(line) : null
-  const authorLine = authorMarkup?.documentElement.textContent ?? getText(line)
-  const authorName = getText(cast.safeCastToString(playlist.authorName))
-  const links = Array.from(authorMarkup?.querySelectorAll('a[href]') ?? [])
-  const artists = links.flatMap(link => {
+const readAuthorMarkup = (line: string, authors?: Map<string, AlbumAuthorMarkup>): AlbumAuthorMarkup | undefined => {
+  if (!/<a[\s>]/i.test(line)) return
+  const cached = authors?.get(line)
+  if (cached) return { ...cached, artists: cached.artists.map(artist => ({ ...artist })) }
+  const root = parseFromString(line)
+  const artists: commonTypes.TrackArtist[] = []
+  let firstPath = ''
+  for (const [index, link] of root.querySelectorAll('a[href]').entries()) {
     const path = vkAuthorPath(link.getAttribute('href') ?? '')
+    if (index === 0) firstPath = path
     const match = /^\/artist\/([\w-]+)$/.exec(path)
     const name = link.textContent?.trim()
-    return match != null && name ? [{ id: match[1], name }] : []
-  })
-  const href = cast.safeCastToString(playlist.authorHref) || links[0]?.getAttribute('href') || ''
-  const path = vkAuthorPath(href)
+    if (match != null && name) artists.push({ id: match[1], name })
+  }
+  const markup = { text: root.documentElement.textContent ?? '', firstPath, artists }
+  authors?.set(line, markup)
+  return markup
+}
+
+const readAlbumAuthor = (playlist: commonTypes.JSONObject, authors?: Map<string, AlbumAuthorMarkup>) => {
+  const line = cast.safeCastToString(playlist.authorLine)
+  const markup = readAuthorMarkup(line, authors)
+  const authorLine = markup?.text ?? getText(line)
+  const authorName = getText(cast.safeCastToString(playlist.authorName))
+  const artists = markup?.artists ?? []
+  const href = cast.safeCastToString(playlist.authorHref)
+  const path = href ? vkAuthorPath(href) : markup?.firstPath ?? ''
   const artistId = /^\/artist\/([\w-]+)$/.exec(path)?.[1]
   const profile = /^\/id([1-9]\d*)$/.exec(path)?.[1]
   const group = /^\/(?:public|club)([1-9]\d*)$/.exec(path)?.[1]

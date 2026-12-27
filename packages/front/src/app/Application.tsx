@@ -14,7 +14,7 @@ import { Player } from '@/widgets/player'
 import { PlaylistDialogs } from '@/features/manage-playlists'
 import { SignIn } from '@/features/sign-in'
 import { AppModalRoot, setRequestPermissionModal, themeAtom } from '@/entities/modal'
-import { useAtomValue } from '@/shared/lib/atom'
+import { atom, useAtomValue } from '@/shared/lib/atom'
 import { Notification } from '@/shared/ui/notification'
 import { ApplicationViewport } from './ApplicationViewport'
 import { Pages } from './Pages'
@@ -24,22 +24,30 @@ import { usePlaybackShortcut } from './use-playback-shortcut'
 import { useSystemColorScheme } from './use-system-color-scheme'
 import './base.css'
 
-export const Application: FC = () => {
-  const [vkAccess, setVkAccess] = useState<boolean | null>(null)
+export const createVkAccessCheck = () => {
+  const result = atom<boolean | null>(null)
+  let started = false
+  const start = async () => {
+    if (started) return
+    started = true
+    let allowed = false
+    try { allowed = await chrome.permissions.contains({ origins: ['*://*.vk.ru/*'] }) } catch {}
+    result.set(allowed)
+  }
+  return { result, start }
+}
+
+export const Application: FC<{ initialAccess?: ReturnType<typeof createVkAccessCheck> }> = ({ initialAccess }) => {
+  const [access] = useState(() => initialAccess ?? createVkAccessCheck())
+  const vkAccess = useAtomValue(access.result)
   usePlaybackShortcut(vkAccess === true)
   const theme = useAtomValue(themeAtom)
   const systemColorScheme = useSystemColorScheme()
 
+  useEffect(() => { void access.start() }, [access])
   useEffect(() => {
-    let active = true
-    const onResult = (allowed: boolean) => {
-      if (!active) return
-      setVkAccess(allowed)
-      if (!allowed) setRequestPermissionModal()
-    }
-    void chrome.permissions.contains({ origins: ['*://*.vk.ru/*'] }).then(onResult, () => { onResult(false) })
-    return () => { active = false }
-  }, [])
+    if (vkAccess === false) setRequestPermissionModal()
+  }, [vkAccess])
 
   return (
     <SessionQueryProvider>

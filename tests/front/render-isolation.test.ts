@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement, useEffect, useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createChrome } from '../helpers/chrome'
@@ -80,7 +80,7 @@ it('updates only the affected track rows for playback changes and keeps queue me
   await act(async () => { await browser.api.storage.local.set({ currentPlaylist: { ...source, nextOffset: 'next' }, currentTime: 10 }) })
   expect(renders).toEqual([])
   await act(async () => { await browser.api.storage.local.set({ currentPlaylist: null }) })
-  await waitFor(() => { expect(renders.sort()).toEqual(['1_1', '1_2', '1_3']) })
+  expect(renders).toEqual([])
 })
 
 it('retargets a playback observer when the track identity changes', async () => {
@@ -282,6 +282,12 @@ it('keeps row metadata and non-queue actions out of playback-only renders', asyn
   expect(artists).toEqual([])
   expect(actions).toEqual([])
   expect(screen.getByRole('button', { name: 'Приостановить 1_2' })).not.toBeNull()
+  const next = { name: 'Воспроизвести следующей' }
+  expect(screen.getAllByRole('button', next)).toHaveLength(2)
+  await act(async () => { await browser.api.storage.local.set({ currentPlaylist: null }) })
+  expect(screen.queryAllByRole('button', next)).toHaveLength(0)
+  await act(async () => { await browser.api.storage.local.set({ currentPlaylist: source }) })
+  expect(screen.getAllByRole('button', next)).toHaveLength(2)
 })
 
 it('observes requested playback without rerendering on media acknowledgements', async () => {

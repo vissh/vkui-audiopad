@@ -4,6 +4,7 @@ import { Icon36Add, Icon36Done } from '@vkontakte/icons'
 import { type FC } from 'react'
 import { useSessionUserId } from '@/entities/session'
 import { atom, useAtomValue } from '@/shared/lib/atom'
+import { invalidateAlbums } from '@/shared/lib/invalidate-albums'
 import { AsyncTooltipIconButton } from '@/shared/ui/tooltip-icon-button'
 import { vkApiFollow } from '../api/follow'
 
@@ -32,6 +33,7 @@ export const FollowIcon: FC<FollowIconProps> = ({ album }) => {
       void client.invalidateQueries({ queryKey: ['ownedPlaylists', userId] })
       void client.invalidateQueries({ queryKey: ['audioCatalog', userId] })
       void client.invalidateQueries({ queryKey: ['myMusic', userId] })
+      void invalidateAlbums(client, userId, 'follow')
     } finally {
       const pending = new Set(pendingAlbumsAtom.get())
       pending.delete(key)

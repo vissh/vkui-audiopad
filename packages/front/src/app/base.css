@@ -2,6 +2,15 @@
   --vkap-artist-cover-height: 174px;
 }
 
+/* Skip the inactive queue without rebuilding the layout of every row on return.
+   Skipped descendants cannot receive focus. Older engines retain native hidden. */
+@supports (content-visibility: hidden) {
+  .vkap_queue_panel[hidden] {
+    display: block;
+    content-visibility: hidden;
+  }
+}
+
 .vkap_action_popup {
   height: 600px;
   overflow-y: auto;

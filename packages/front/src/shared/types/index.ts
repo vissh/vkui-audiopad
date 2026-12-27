@@ -12,6 +12,7 @@ export enum CatalogBlockDataType {
 export type Album = commonTypes.Playlist & {
   coverUrl: string
   gridCoverUrls: string[]
+  gridCoverSrcSet?: string
   authorLine: string
   authorName: string
   trackCount?: number
@@ -71,6 +72,8 @@ export interface CatalogLinkItem {
   subtitle: string
   href: string
   image: string
+  bannerSrcSet?: string
+  avatarSrcSet?: string
   colors: string[]
   foreground: boolean
   foregroundImage?: string

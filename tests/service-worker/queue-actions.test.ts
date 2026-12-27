@@ -141,7 +141,7 @@ it('does not replay a failed edit during hydration and recovers for the next edi
   expect(player.snapshot().audiosIds).toEqual([['1_1', ''], ['1_5', ''], ['1_2', ''], ['1_3', '']])
 })
 
-it('merges a late metadata page with current edits rather than replacing the playlist', async () => {
+it.each([false, true])('merges a late metadata page with current edits using a compact base: %s', async compact => {
   const base = { ...playlist(['1_1', '1_2']), nextOffset: 'page-2', hasMore: true }
   const player = await playbackHarness({ currentPlaylist: base, activeTrack: track('1_1'), audiosIds: [['1_1', ''], ['1_2', ''], ['1_3', '']] })
   const { addToQueue } = await import('../../packages/service-worker/src/actions/add-to-queue')
@@ -150,10 +150,11 @@ it('merges a late metadata page with current edits rather than replacing the pla
   await addToQueue(track('1_4'))
   await deleteTrack(track('1_2'))
   const page = { ...playlist(['1_2', '1_3', '1_3']), nextOffset: 'page-3', hasMore: true }
-  await appendCurrentPlaylist(base, page)
+  const requestBase = compact ? { ...base, tracks: [] } : base
+  await appendCurrentPlaylist(requestBase, page)
   expect(player.state.currentPlaylist?.tracks.map(item => item.id)).toEqual(['1_1', '1_4', '1_3'])
   expect(player.state.currentPlaylist?.nextOffset).toBe('page-3')
-  await appendCurrentPlaylist(base, { ...page, tracks: [track('1_6')] })
+  await appendCurrentPlaylist(requestBase, { ...page, tracks: [track('1_6')] })
   expect(player.state.currentPlaylist?.tracks.map(item => item.id)).toEqual(['1_1', '1_4', '1_3'])
 })
 

@@ -14,5 +14,6 @@ export const fetchSearchTracks = async ({ ownerId, value }: FetchSearchArgs, sig
     section: 'search'
   }, signal)
 
+  signal?.throwIfAborted()
   return getCatalogBlocks(jsonData)
 }

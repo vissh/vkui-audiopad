@@ -1,7 +1,7 @@
 import { request, QUERY_API_VERSION, VK_APP_ID, VKApiError } from './vk-api-client'
 import { type JSONObject, type JSONValue, type Playlist, type SessionIdentity, type TrackArtist, type TrackItem } from './types'
 import { toTrackItemFromAPIResponse } from './converter'
-import { playlistCovers } from './catalog-images'
+import { playlistCovers, playlistCoverSrcSet } from './catalog-images'
 import { getSessionToken } from './session-client'
 import { getCredits } from './playlist-credits'
 import { withTimeout } from './with-timeout'
@@ -15,6 +15,7 @@ export interface MusicPlaylist {
   plays?: number
   accessKey: string
   covers?: string[]
+  coverSrcSet?: string
   authorName?: string
   authorAvatarUrl?: string
   authorArtists?: TrackArtist[]
@@ -34,7 +35,7 @@ const invalid = (): never => { throw new VKApiError('format') }
 const owner = (value: string): void => { if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) invalid() }
 const endpoint = (method: string) => `https://api.vk.ru/method/audio.${method}?v=${QUERY_API_VERSION}&client_id=${VK_APP_ID}`
 
-const parsePlaylist = (value: unknown): MusicPlaylist => {
+const parsePlaylist = (value: unknown, size = 160): MusicPlaylist => {
   if (!object(value) || !positive(value.id) || !playlistOwner(value.owner_id) || typeof value.title !== 'string' || !count(value.count)) return invalid()
   if (value.access_key != null && typeof value.access_key !== 'string') return invalid()
   if (value.description != null && typeof value.description !== 'string') return invalid()
@@ -50,7 +51,8 @@ const parsePlaylist = (value: unknown): MusicPlaylist => {
     count: value.count,
     plays: count(value.plays) ? value.plays : undefined,
     accessKey: value.access_key ?? '',
-    covers: playlistCovers(value),
+    covers: playlistCovers(value, (size === 160 ? 150 : size) * (globalThis.devicePixelRatio || 1)),
+    coverSrcSet: playlistCoverSrcSet(value, size),
     editable: value.original == null && value.type !== 1 && value.type !== 'album' && (!object(value.permissions) || value.permissions.edit !== false),
     isAlbum: value.type === 1 || value.type === 'album',
     noDiscover: value.no_discover === true || value.no_discover === 1,
@@ -64,7 +66,7 @@ export const getPlaylists = async (userId: string, offset = 0, signal?: AbortSig
   const { response } = await request(endpoint('getPlaylists'), 'POST', { owner_id: userId, offset: String(offset), count: '100', extended: '1', fields: 'photo_50,photo_100' }, signal, userId, identity)
   if (!object(response) || !count(response.count) || !Array.isArray(response.items)) return invalid()
   const items = response.items.map(value => {
-    const playlist = parsePlaylist(value)
+    const playlist = parsePlaylist(value, scope === 'library' ? 160 : 48)
     const credits = getCredits(value as Record<string, unknown>, Array.isArray(response.profiles) ? response.profiles : [], Array.isArray(response.groups) ? response.groups : [])
     return { ...playlist, authorName: credits.name, authorAvatarUrl: credits.avatarUrl, authorArtists: credits.artists, authorOwnerId: credits.ownerId, authorIsSubtitle: credits.isSubtitle }
   })

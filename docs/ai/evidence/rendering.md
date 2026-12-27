@@ -128,3 +128,76 @@ Fresh paused UI documents with retained cache at 10x CPU gave first-row samples 
 All 1000 playback buttons, including track 1000 before scrolling, remained in Chrome's accessibility tree. Dark/light screenshots and the held transport press were inspected. The pressed overlay had opacity 1 with the existing theme color, returned to 0 on release, and Tab/Shift+Tab preserved a visible VKUI focus outline; Enter activated Next. A row playlist dialog stayed open across a playback update, retained its trigger, closed with Escape and restored focus to that same node. An eight-track editor moved its first item down and restored the original order on cancel. The full fixture queue and ordinary assets were restored, playback paused, emulation reset and the isolated browser closed.
 
 Validation passed npm run check, all 887 tests across 98 files, full Chrome/Firefox builds, verify:build and Firefox 160 smoke (startup, snapshot, ordered shuffle/repeat and session replies). The final style refinement also received the focused interaction/appearance checks. Physical low-end hardware, authenticated catalog/media timing, long-session heap/GPU usage and spoken assistive technology remain outside this fixture.
+
+## Queue size and retained page data (December 27, 2026)
+
+This local comparison used `f49ac22673ddb511b2298d2c70927b08e1811948` as the common base. The ordinary builds loaded `index-BXabkDuo.js` and `index-Mb7VGYuA.js`. The site comparison, catalog React recordings and traces, artwork, gallery and geometry checks used `index-UHX9oy3f.js` before restoring the default album grid page size. That experiment affected only the album grid, outside the four site comparison routes. The six-route reloads below used `index-t9K_5i6K.js` with the original page size. The only subsequent frontend change reused unchanged queue rows by full track ID after insertions and moves. The offline comparisons used this final candidate. The machine was an Apple M4 Pro with 48 GiB RAM, macOS 27.2.1 and Chrome 159.0.8154.113. Values with an arrow show baseline → candidate medians. Follow the [row procedure](../ui-debugging.md#track-rendering) and [image checks](../ui-debugging.md#catalog-image-checks) to repeat the comparison.
+
+### Queue startup and interaction
+
+For each build and size, open five isolated 780×600 headless Chrome profiles with normal CPU settings. Alternate builds and rotate sizes. In a temporary copy, supply synthetic session and playback replies, exclude counter traffic, and seed the same compact playlist in real Chrome local storage under test keys. Close the seeding page. Navigate a fresh tab and time the first 12 title buttons and the complete count from navigation start using a MutationObserver. Verify a single initial read, the loaded asset, foreground state and final row count. Sample the JS heap after three collections. A zero in the long task column means no task reached the 50 ms reporting threshold.
+
+| Loaded tracks | JSON, MB | Storage read, ms | First rows, ms | All rows, ms | Longest reported task, ms | JS heap, MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 0.30 | 10 → 10 | 71.6 → 63.3 | 180 → 96 | 62 → 0 | 27.5 → 11.7 |
+| 5,000 | 1.51 | 29 → 29 | 84.0 → 84.2 | 582 → 344 | 294 → 0 | 110.2 → 31.5 |
+| 20,000 | 6.09 | 119 → 117 | 184.5 → 169.3 | 2,456 → 1,524 | 1,317 → 81 | 419.8 → 105.9 |
+
+A separate three-pair fixture for 5,000 tracks included Cyrillic titles, structured artists and two artwork references per track. It used 5.82 MB of JSON and reached the first rows in 139.5 → 120.1 ms. The compact 20,000-row case tests rendering scale. A similarly rich 20,000-track snapshot can exceed the local storage quota. The initial read still transfers the loaded playlist on other routes. In a separate controlled Home test with a 35 ms adapter delay, the candidate took 93.5 ms without a stored queue and 222.0 ms with 20,000 compact tracks. Never infer that a larger library loads faster from a single pair in a reused renderer.
+
+With 5,000 rows and 40 scroll steps in each direction, three production pairs yielded median first-pass p95 frame intervals of 22.3 → 17.5 ms and return intervals of 21.7 → 17.4 ms. A separate round trip through 2,000 rows left 2,000 → 140 mounted cover elements at the top. Five warm returns to a fully mounted 20,000-track queue took 1,416.7 → 86.4 ms to an unobscured song. Chrome exposed all 20,000 playback controls in its accessibility tree. A separate 1,000-row queue exposed 1,000, zero and 1,000 controls across leave and return. Check keyboard focus, programmatic focus, retained nodes and suspended paging. Firefox 162.0 also passed the isolated hidden/visible focus check.
+
+In a separate controlled test, the first two tracks were selected alternately 12 times after warm-up. Three more updates each delivered a cloned queue with one track inserted after the first. Verify the active state, focus and order. Count the original tail button separately because master can temporarily drop the last row. For 20,000 loaded rows, selection took 12.8 → 13.9 ms and insertion 499.0 → 33.6 ms to the new second row or 905.4 → 33.6 ms to the complete list after a local storage notification. For insertion the next two animation frame callbacks occurred at 906.2 → 84.3 and 1,017.6 → 96.9 ms. These indicate rendering opportunities, not display timestamps. Take a median within each fresh profile, then across three pairs. Copying, inter-process transfer and playback were outside the timing interval.
+
+Three React recordings of 1,000 queue rows gave 130.6 → 39.3 ms total render duration and 112.3 → 15.9 ms for the longest render. The separate editor profiles gave 271.4 → 192.2 ms total. In three ordinary 5,000-row trials, the queue editor reached the first rows in 1,649.2 → 24.6 ms and the server playlist form in 1,221.1 → 20.0 ms. A selection move in the latter took 699.8 → 66.9 ms through the second frame. Progressive mounting trades some full completion time for earlier editing. Check the complete submitted order even while later rows are pending.
+
+### Catalogs and images
+
+Each signed-in route used the same account, query or artist, 1280×900 viewport and device pixel ratio 2. Use five ordinary reloads per build to time visible controls. Separately capture two React recordings and two ordinary Chrome traces per route and build, alternating build order. Match the measurement marks to the same CrRendererMain thread and keep the navigation paths and observation windows fixed. Compare CPU observations within each recording mode. Live network and recommendation changes affect page timings.
+
+| Route | First song, ms | Response to song, ms | React render total, ms | Chrome main thread, ms | Requested image files, MB |
+|---|---:|---:|---:|---:|---:|
+| Home | 696.0 → 530.9 | 24.4 → 17.8 | 1.2 → 12.6 | 82.1 → 82.1 | 3.29 → 0.59 |
+| My music | 994.0 → 862.1 | 29.6 → 15.4 | 49.2 → 45.9 | 238.0 → 239.2 | 3.88 → 0.71 |
+| Search | 2,078.3 → 2,265.4 | 57.6 → 28.5 | 43.2 → 42.7 | 175.8 → 171.0 | 1.13 → 0.60 |
+| Artist | 2,071.6 → 1,074.3 | 70.6 → 20.4 | 26.6 → 36.6 | 170.0 → 157.0 | 4.46 → 0.77 |
+
+Search used one unchanged section request in both ordinary builds. On five reload pairs its duration was 1,937.4 → 2,169.9 ms and the interval between response end and the first usable song was 57.6 → 28.5 ms. A fixed response test separated the Enter path from live network variation. In five fresh headless profiles per build, enter the same query from Home and press Enter on the next frame. Return through the Home tab and repeat. Serve an identical 839,802-byte synthetic section through a 120 ms adapter. Confirm both galleries of 18 controls and all 12 cards, with one request followed by a cache hit. Enter to request took 4.4 → 4.4 ms, response handoff to first usable song took 19.2 → 13.6 ms, and Enter to all four groups took 146.4 → 139.8 ms. Response handoff in this fixture precedes body consumption. Keep this test separate from live service comparisons.
+
+The first artist group uses the token catalog before the legacy detail response. Playback with delayed details preserved the selected track and focus. The measured browser Media Session artwork decoded at 300x300 and 600x600 px for two sources. Check the small in-app icon separately. With a warm signed-in tab, five real 780×600 toolbar popup openings yielded 100 ms to first contentful paint and 656 ms to a visible track control. Music readiness depends on VK response time.
+
+The image column sums Content-Length from one header capture per build and route over 6.2 seconds, including CSS backgrounds. This estimates file sizes. The six independent snapshots totaled 22,287,147 → 4,496,246 bytes for successful JPEG files and 774,557 → 774,708 encoded bytes for fetch/XHR bodies. The 79.8% JPEG reduction includes smaller sources and fewer offscreen requests. Audio, headers, subsequent scrolls and cache reuse are outside this comparison. Actual transferred bytes depend on caching. Explore and the album grid changed by 6.22 → 0.77 and 3.31 → 1.05 MB respectively. In seven matched banners the 700 px versions used 84.8% fewer bytes. Median measured displacement over 21 regions was 0.50 CSS px at 316×174. The maximum was 1.25 CSS px. Small details can look softer. One missing collage source returned HTTP 404 across all six sizes in a separate check.
+
+A separate offline image selection check used the ordinary baseline and final bundles with the same synthetic sources. Route only the test images to a local extension resource. Preserve the variant widths and descriptors. At 1×, 2× and 3× in a 1280×900 window, scroll each target into view and check currentSrc, loaded state and CSS dimensions. All 264 rendered instances kept their 144 or 48 CSS pixel boxes. At 2×, grid covers changed from 600 to 300 pixels, search thumbnails from 300 to 160 and token catalog thumbnails from 600 to 135. Separately measured JPEG sizes for 16, 16 and 12 matching pairs at those dimensions totaled 4,337,453 → 980,776 bytes. The fixed set excludes deferral and does not predict a session's transfer volume.
+
+The five alternating reload pairs below used the default album page size with normal caching. Require complete images with a nonzero natural width during the first 5.15 seconds. Respect the viewport and horizontal gallery boundaries. Include newly appearing groups. Record the final transition to a ready visible set of img elements. This includes catalog and network time. CSS backgrounds are checked separately.
+
+| Route | First song or album, ms | First ready image, ms | All visible images, ms | Visible elements | Renderer RSS, MiB |
+|---|---:|---:|---:|---:|---:|
+| Home | 696 → 531 | 696 → 538 | 696 → 538 | 6.0 → 6.0 | 299.0 → 298.3 |
+| My music | 994 → 862 | 602 → 674 | 1,562 → 1,608 | 23.0 → 23.0 | 310.2 → 302.6 |
+| Search | 2,078 → 2,265 | 2,078 → 2,289 | 2,078 → 2,289 | 24.0 → 24.0 | 312.8 → 312.1 |
+| Artist | 2,072 → 1,074 | 2,072 → 1,096 | 2,072 → 1,096 | 23.0 → 23.0 | 310.2 → 294.5 |
+| Explore | 1,139 → 1,085 | 1,139 → 1,092 | 1,514 → 1,423 | 22.0 → 22.0 | 331.8 → 304.6 |
+| Albums | 743 → 879 | 744 → 879 | 1,140 → 1,220 | 44.0 → 44.0 | 313.3 → 285.2 |
+
+For a separate cache-bypassed image check, alternate the builds over four pairs per route. Waiting for all visible images can include late groups and external response time. A larger album page reduced the number of requests to load all 23 cards, but delayed the first response from 319 to 404 ms across six matched API pairs. The default page delivered the first 20 earlier in all six. The candidate keeps the default page size.
+
+In a separate 1280×900 pass, both builds matched on the document size, counts and the first 16 rectangles of the sampled component groups on all six screens. All 69 visible img elements in the six 780×600 toolbar popup views had loaded. This checks geometry and loading for these samples. It does not establish pixel equality of different source images.
+
+For local library pagination, ten 100-item pages yielded 416.1 → 38.2 ms for the last page and 126.3 → 24.4 MiB of retained JS after two collections. A synthetic single 5,000-card grid reached its first cards in 1,778.5 → 87.3 ms. Both fixtures used three pairs. Check all cards, focus and the last card's actions after completion. Controls remain reachable even while offscreen artwork and unused overlays are deferred.
+
+### Separate site comparison
+
+The website series used five alternating pairs per route with the same signed-in profile and normal HTTP caching. For each product, require a visible, enabled playback target passing hit testing, then recheck the same element on the next animation frame. For memory, capture five independent pairs after settling and two garbage collections at about 5.7 s. Locate the tab renderer with a trace mark and read its resident set size. Screen content, controls and process composition can differ. RSS is process memory and may include shared pages. It does not include a sum of all browser, GPU and background processes.
+
+| Route | Extension / site to first song control, ms | Extension / site renderer RSS, MiB |
+|---|---:|---:|
+| Home | 655.7 / 2,517.9 | 235.1 / 982.0 |
+| My music | 916.6 / 2,491.0 | 276.6 / 939.8 |
+| Search | 1,974.5 / 3,011.1 | 248.2 / 804.7 |
+| Artist | 1,193.9 / 2,218.4 | 248.9 / 784.0 |
+
+Reloading search results and typing a new query are different actions. In five pairs starting with a music search input and Enter on the next frame, time to the first available song was 2409 ms in the extension and 1824 ms on the site. Selecting the artist from a search result took 812 and 1372 ms respectively. Validate the new control on the next frame and the resulting list 1.5 s later. The suggestion delay does not apply to Enter. The site resource counter did not capture its search request boundaries in this sample. These timings cannot apportion the full difference between server, network and rendering.
+
+For Home and My music, the two warm in-page navigation medians were 15.2–17.1 ms in the extension and 99.5–132.0 ms on the site. Exclude one warm-up cycle, check the selected tab and require a new visible playback control. A separate 600 px scroll out and back across seven pairs yielded 9.2 and 9.4 ms median p95 frame intervals. These observations describe the tested profile and viewport. Do not generalize them to every device, time to audible playback or total browser memory.

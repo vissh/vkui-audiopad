@@ -8,6 +8,7 @@ import './AlbumCell.css'
 interface AlbumAuthorProps {
   name: string
   avatarUrl?: string
+  deferAvatar?: boolean
   artists?: commonTypes.TrackArtist[]
   ownerId?: string
   subtitleOnly?: boolean
@@ -15,9 +16,9 @@ interface AlbumAuthorProps {
   fallbackIcon?: AvatarProps['fallbackIcon']
 }
 
-export const AlbumAuthor = ({ name, avatarUrl, artists, ownerId, subtitleOnly, avatarSize = 16, fallbackIcon }: AlbumAuthorProps) => {
+export const AlbumAuthor = ({ name, avatarUrl, deferAvatar, artists, ownerId, subtitleOnly, avatarSize = 16, fallbackIcon }: AlbumAuthorProps) => {
   if (name.trim().length === 0) return null
-  const avatar = (avatarUrl || fallbackIcon != null) && <Avatar size={avatarSize} src={avatarUrl} alt='' fallbackIcon={fallbackIcon} />
+  const avatar = (avatarUrl || fallbackIcon != null) && <Avatar size={avatarSize} src={deferAvatar ? undefined : avatarUrl} alt='' fallbackIcon={fallbackIcon} />
   if (subtitleOnly) return <span className='vkap_album_author'>{avatar}<span className='vkap_album_author_names'>{name}</span></span>
 
   const openAuthor = () => {

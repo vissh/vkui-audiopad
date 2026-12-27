@@ -8,27 +8,42 @@ const catalogDataTypes = new Set([...trackDataTypes, ...albumsDataTypes])
 
 const albumLinkPrefix = 'https://vk.ru/music/album/'
 
-interface BlockDataTypeElement {
-  blockId: string
-  dataType: CatalogBlockDataType
-  blockElement: Element
+const indexBlocks = (blockIds: string[], root: Document) => {
+  const elements = new Map<string, Element>()
+  const pending = new Set(blockIds)
+  for (const element of root.querySelectorAll('[data-id]')) {
+    const id = element.getAttribute('data-id')!
+    if (pending.delete(id)) elements.set(id, element)
+    if (!pending.size) break
+  }
+  return elements
+}
+
+export const findTrackBlockIds = (blockIds: string[], root: Document): string[] => {
+  if (!blockIds.length) return []
+  const elements = indexBlocks(blockIds, root)
+  return blockIds.filter(id => trackDataTypes.has(elements.get(id)?.getAttribute('data-type') ?? ''))
 }
 
 export const parseCatalogBlocks = (blockIds: string[], html: string): ParsedCatalogBlock[] => {
-  const htmlElement = parseFromString(html)
-
-  return blockIds
-    .reduce(toBlockDataTypeElement(htmlElement), [])
-    .map(({ blockId, dataType, blockElement }) => {
-      const parentElement = findParent(blockElement)
-      return {
-        blockId,
-        title: (parentElement != null) ? findTitle(parentElement) : '',
-        dataType,
-        showAllLink: (parentElement != null) ? findShowAllLink(parentElement) : '',
-        parsedAlbums: dataType === CatalogBlockDataType.TRACKS ? [] : findInfoAboutAlbums(blockElement)
-      }
+  if (!blockIds.length) return []
+  const elements = indexBlocks(blockIds, parseFromString(html))
+  const blocks: ParsedCatalogBlock[] = []
+  for (const blockId of blockIds) {
+    const element = elements.get(blockId)
+    const type = element?.getAttribute('data-type')
+    if (!element || !type || !catalogDataTypes.has(type)) continue
+    const parent = findParent(element)
+    const tracks = trackDataTypes.has(type)
+    blocks.push({
+      blockId,
+      title: parent ? findTitle(parent) : '',
+      dataType: tracks ? CatalogBlockDataType.TRACKS : CatalogBlockDataType.ALBUMS,
+      showAllLink: parent ? findShowAllLink(parent) : '',
+      parsedAlbums: tracks ? [] : findInfoAboutAlbums(element)
     })
+  }
+  return blocks
 }
 
 export const findSectionId = (html: string): string | null => {
@@ -37,29 +52,6 @@ export const findSectionId = (html: string): string | null => {
     sectionId = html.match(/\\"sectionId\\":\s?\\"(?<sectionId>[\w-]+)\\"/)?.groups?.sectionId
   }
   return sectionId != null && sectionId.length > 0 ? sectionId : null
-}
-
-const toBlockDataTypeElement = (htmlElement: Document) => {
-  return (result: BlockDataTypeElement[], blockId: string): BlockDataTypeElement[] => {
-    const blockElement = htmlElement.querySelector(`[data-id=${blockId}]`)
-
-    if (blockElement == null) {
-      return result
-    }
-
-    const dataType = blockElement.getAttribute('data-type')
-    if ((dataType == null) || dataType.length === 0 || !catalogDataTypes.has(dataType)) {
-      return result
-    }
-
-    result.push({
-      blockId,
-      dataType: trackDataTypes.has(dataType) ? CatalogBlockDataType.TRACKS : CatalogBlockDataType.ALBUMS,
-      blockElement
-    })
-
-    return result
-  }
 }
 
 const findTitle = (element: Element): string => {
@@ -82,17 +74,7 @@ const findParent = (blockElement: Element): Element | null => {
     return parentElement
   }
 
-  const parentParentElement = parentElement.parentElement
-  if (parentParentElement == null) {
-    return null
-  }
-
-  const index = Array.from(parentParentElement.children).indexOf(parentElement)
-  if (index === -1) {
-    return null
-  }
-
-  return Array.from(parentParentElement.children)[index - 1]
+  return parentElement.previousElementSibling
 }
 
 const findInfoAboutAlbums = (blockElement: Element): ParsedAlbumInfo[] => {

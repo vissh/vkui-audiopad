@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from '@tanstack/react-query'
 import { initialState, type commonTypes } from '@vk-audiopad/common'
 import { useSyncExternalStore } from 'react'
 import { storageAtom, useAtomValue } from '@/shared/lib/atom'
@@ -42,7 +43,7 @@ export const usePlaybackError = (): string | null => useAtomValue(playbackErrorA
 const activeTrackAtom = storageAtom({
   key: 'activeTrack',
   initial: initialState.ApplicationActiveTrack.activeTrack,
-  compareObjects: (prevTrack, newTrack) => prevTrack != null && newTrack != null && prevTrack.id === newTrack.id
+  compareObjects: (previous, next) => previous != null && next != null && previous.id === next.id && previous.image === next.image && previous.artwork === next.artwork
 })
 
 const currentTimeAtom = storageAtom({
@@ -57,10 +58,26 @@ const durationAtom = storageAtom({
   compareObjects: false
 })
 
+const shareQueueTracks = (previous: commonTypes.TrackItem[], next: commonTypes.TrackItem[]) => {
+  // An insertion can shift every following row. Ordinary page appends need no index.
+  const shifted = next.some((track, index) => index < previous.length && track.id !== previous[index].id)
+  if (!shifted) return replaceEqualDeep(previous, next)
+
+  const byId = new Map<string, commonTypes.TrackItem>()
+  for (const track of previous) byId.set(track.id, track)
+  return next.map(track => replaceEqualDeep(byId.get(track.id), track))
+}
+
+let mountedQueueLists = 0
 const currentPlaylistAtom = storageAtom({
   key: 'currentPlaylist',
   initial: initialState.ApplicationActiveTrack.currentPlaylist,
-  compareObjects: false
+  compareObjects: false,
+  shareFromStorage: (previous, next) => {
+    if (mountedQueueLists === 0 || previous == null || next == null || !samePlaylist(previous, next)) return next
+    // Each external snapshot must still invalidate an open editor, even when every row matches.
+    return { ...next, tracks: shareQueueTracks(previous.tracks, next.tracks) }
+  }
 })
 
 const playbackSelectionAtom = storageAtom({
@@ -92,21 +109,65 @@ export const useDuration = () => {
   return useAtomValue(durationAtom)
 }
 
-export const useCurrentPlaylist = () => {
-  return useAtomValue(currentPlaylistAtom)
+const subscribeQueueRows = (listener: () => void) => {
+  const stop = currentPlaylistAtom.subscribe(listener)
+  mountedQueueLists++
+  return () => { mountedQueueLists--; stop() }
 }
 
-const subscribeTrackPlayback = (listener: () => void) => {
-  const stopTrack = activeTrackAtom.subscribe(listener)
-  const stopPlayed = playedAtom.subscribe(listener)
-  return () => {
-    stopTrack()
-    stopPlayed()
+export const useCurrentPlaylist = (mode?: 'rows') => useSyncExternalStore(
+  mode === 'rows' ? subscribeQueueRows : currentPlaylistAtom.subscribe,
+  currentPlaylistAtom.get
+)
+
+type TrackListener = () => void
+type SubscribeTrack = (listener: TrackListener) => () => void
+
+// Most tracks have one row. Only duplicates across lists need a set.
+const trackListeners = new Map<string, { subscribe: SubscribeTrack, listeners: TrackListener | Set<TrackListener> }>()
+
+// Reuse the callback on rerender, but register only after React commits.
+const createTrackSubscription = (id: string): SubscribeTrack => {
+  const subscribe: SubscribeTrack = listener => {
+    const entry = trackListeners.get(id)
+    if (entry == null) trackListeners.set(id, { subscribe, listeners: listener })
+    else if (typeof entry.listeners === 'function') entry.listeners = new Set([entry.listeners, listener])
+    else entry.listeners.add(listener)
+
+    return () => {
+      const current = trackListeners.get(id)
+      if (current?.listeners === listener) trackListeners.delete(id)
+      else if (current?.listeners instanceof Set) {
+        current.listeners.delete(listener)
+        if (current.listeners.size === 1) {
+          const [remaining] = current.listeners
+          current.listeners = remaining
+        }
+      }
+    }
   }
+  return subscribe
 }
+
+const notifyTrack = (id: string | undefined) => {
+  if (id == null) return
+  const listeners = trackListeners.get(id)?.listeners
+  if (typeof listeners === 'function') listeners()
+  else listeners?.forEach(listener => { listener() })
+}
+
+let activeId = activeTrackAtom.get()?.id
+activeTrackAtom.watch(track => {
+  const previous = activeId
+  activeId = track?.id
+  if (previous === activeId) return
+  notifyTrack(previous)
+  notifyTrack(activeId)
+})
+playedAtom.watch(() => { notifyTrack(activeId) })
 
 export const useTrackPlayback = (trackId: string): 'played' | 'paused' | null => useSyncExternalStore(
-  subscribeTrackPlayback,
+  trackListeners.get(trackId)?.subscribe ?? createTrackSubscription(trackId),
   () => {
     if (activeTrackAtom.get()?.id !== trackId) return null
     return playedAtom.get() ? 'played' : 'paused'

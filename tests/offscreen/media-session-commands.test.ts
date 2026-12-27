@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
+import type { JSONValue } from '../../packages/common/src/types'
 import { installAudio } from '../helpers/audio'
 import { deferred } from '../helpers/deferred'
 import { installMediaSession } from '../helpers/media-session'
@@ -68,6 +69,91 @@ it.each([true, false])('sends the larger Mix cover to Media Session with offscre
   await player.playNewTrack(null, { ...playlist([], 'mix'), isVkMix: true })
   expect(player.state.activeTrack?.image).toBe('https://img.invalid/small.jpg')
   expect(session.metadata?.artwork).toEqual([{ src: 'https://img.invalid/large.jpg' }])
+})
+
+it.each([true, false])('keeps the 160 px legacy icon out of system metadata with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const image = 'https://img.invalid/a?size=160x160&crop=10,20'
+  const artwork = 'https://img.invalid/a?size=300x300&crop=10,20'
+  const { commonTypes, converter } = await import('@vk-audiopad/common')
+  const tuple: JSONValue[] = []
+  tuple[commonTypes.AudioTupleIndex.OWNER_ID] = '1'
+  tuple[commonTypes.AudioTupleIndex.ID] = '2'
+  tuple[commonTypes.AudioTupleIndex.HASHES] = 'a/b/c/d/e/f/g'
+  tuple[commonTypes.AudioTupleIndex.COVER_URL] = `${artwork},${image}`
+  player.fetchTrack.mockResolvedValue({ ...converter.toTrackItem(tuple), url: 'https://audio.invalid/track.mp3' })
+  await player.playNewTrack('1_2', playlist(['1_1', '1_2']))
+  expect(session.metadata?.artwork).toEqual([{ src: artwork }])
+  expect(player.state.activeTrack?.image).toBe(image)
+})
+
+it.each([true, false])('uses the matching queued artwork when the refreshed track has only a small icon with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const image = 'https://img.invalid/a?size=68x68'
+  const artwork = 'https://img.invalid/a?size=600x600'
+  const queue = playlist(['1_1', '1_2'])
+  queue.tracks[0].artwork = 'https://img.invalid/wrong'
+  queue.tracks[1] = { ...queue.tracks[1], image, artwork }
+  player.fetchTrack.mockResolvedValue({ ...track('1_2'), image })
+  await player.playNewTrack('1_2', queue)
+  expect(player.fetchTrack).toHaveBeenCalledTimes(1)
+  expect(session.metadata?.artwork).toEqual([{ src: artwork }])
+  expect(player.state.activeTrack?.image).toBe(image)
+})
+
+it.each([true, false])('preserves the 600 px catalog artwork when reload returns a 300 px version with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const queue = playlist(['1_2', '1_1'])
+  const artwork = 'https://img.invalid/a?size=600x600'
+  queue.tracks[0] = { ...queue.tracks[0], image: 'https://img.invalid/a?size=135x135', artwork }
+  const image = 'https://img.invalid/a?size=160x160'
+  player.fetchTrack.mockResolvedValue({ ...track('1_2'), image, artwork: 'https://img.invalid/a?size=300x300' })
+  await player.playNewTrack('1_2', queue)
+  expect(session.metadata?.artwork).toEqual([{ src: artwork }])
+  expect(player.state.activeTrack?.image).toBe(image)
+})
+
+it.each(['https://img.invalid/old?size=600x600', 'https://img.invalid/a?size=1500x1500'])('keeps the refreshed artwork over an unrelated or oversized queued cover %s', async saved => {
+  const { player, session } = await setup(true)
+  const queue = playlist(['1_2'])
+  queue.tracks[0].artwork = saved
+  const artwork = 'https://img.invalid/a?size=300x300'
+  player.fetchTrack.mockResolvedValue({ ...track('1_2'), image: 'https://img.invalid/a?size=160x160', artwork })
+  await player.playNewTrack('1_2', queue)
+  expect(session.metadata?.artwork).toEqual([{ src: artwork }])
+})
+
+it.each([true, false])('retains a single large queued image when VK refreshes only the icon with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const queue = playlist(['1_2'])
+  queue.tracks[0].image = 'https://img.invalid/a?size=300x300'
+  const image = 'https://img.invalid/a?size=68x68'
+  player.fetchTrack.mockResolvedValue({ ...track('1_2'), image })
+  await player.playNewTrack('1_2', queue)
+  expect(session.metadata?.artwork).toEqual([{ src: queue.tracks[0].image }])
+  expect(player.state.activeTrack?.image).toBe(image)
+})
+
+it.each([true, false])('keeps a fresh large singleton instead of a smaller queued pair with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const queue = playlist(['1_2'])
+  queue.tracks[0].image = 'https://img.invalid/a?size=68x68'
+  queue.tracks[0].artwork = 'https://img.invalid/a?size=300x300'
+  const image = 'https://img.invalid/a?size=600x600'
+  player.fetchTrack.mockResolvedValue({ ...track('1_2'), image })
+  await player.playNewTrack('1_2', queue)
+  expect(session.metadata?.artwork).toEqual([{ src: image }])
+})
+
+it.each([true, false])('publishes the larger saved radio image when the prior version stored the sizes in reverse with offscreen=%s', async offscreen => {
+  const { player, session } = await setup(offscreen)
+  const image = 'https://img.invalid/a?size=300x300'
+  const artwork = 'https://img.invalid/a?size=160x160'
+  const radio = { ...playlist(['1_2'], 'radio'), isRadio: true }
+  radio.tracks[0] = { ...radio.tracks[0], image, artwork }
+  await player.playNewTrack('1_2', radio)
+  expect(session.metadata?.artwork).toEqual([{ src: image }])
+  expect(player.fetchTrack).not.toHaveBeenCalled()
 })
 
 it.each([true, false])('seeks the current source through the worker with offscreen=%s', async offscreen => {

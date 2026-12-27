@@ -1,5 +1,5 @@
 import { Image } from '@vkontakte/vkui'
-import { type FC } from 'react'
+import { memo } from 'react'
 import { FollowIcon } from '@/features/follow-album'
 import { EditPlaylistButton } from '@/features/manage-playlists'
 import { PlayPlaylistButton } from '@/features/play-or-pause-album'
@@ -11,31 +11,30 @@ import './Album.css'
 interface AlbumProps {
   userId: string
   album: AlbumType
+  eagerCover?: boolean
 }
 
-export const Album: FC<AlbumProps> = ({ userId, album }) => {
-  const openAlbum = () => {
-    openPlaylistPage(userId, album)
-  }
-
+export const Album = memo(function Album ({ userId, album, eagerCover }: AlbumProps) {
+  const sameOwner = userId.length > 0 && album.ownerId === userId
   return (
     <AlbumCell
+      key={`${userId}_${album.ownerId}_${album.id}`}
       album={album}
-      overlay={
-        <Image.Overlay
-          className='vkap_album_actions'
-          theme='dark'
-          visibility='on-hover'
-        >
-          <>
-            <FollowIcon album={album} />
-            <EditPlaylistButton userId={userId} playlist={album} />
-            <PlayPlaylistButton userId={userId} album={album} />
-            <AlbumStats tracks={album.trackCount} plays={album.playCount} />
-          </>
-        </Image.Overlay>
-      }
-      onClick={openAlbum}
+      eagerCover={eagerCover}
+      overlay={<AlbumActions userId={userId} album={album} sameOwner={sameOwner} />}
+      retainOverlay={sameOwner}
+      onClick={() => { openPlaylistPage(userId, album) }}
     />
   )
-}
+})
+
+const AlbumActions = ({ userId, album, sameOwner }: AlbumProps & { sameOwner: boolean }) => (
+  <Image.Overlay className='vkap_album_actions' theme='dark' visibility='on-hover'>
+    <>
+      <FollowIcon album={album} />
+      {sameOwner && <EditPlaylistButton userId={userId} playlist={album} />}
+      <PlayPlaylistButton userId={userId} album={album} />
+      <AlbumStats tracks={album.trackCount} plays={album.playCount} />
+    </>
+  </Image.Overlay>
+)

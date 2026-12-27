@@ -25,20 +25,15 @@
   background-color: var(--vkui--color_background_content--active);
 }
 
-.vkap_track_cell_artwork {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  flex-shrink: 0;
-  padding-block: 4px;
-  padding-inline-end: var(--vkui--spacing_size_xl);
+.vkap_track_cell_native > .vkap_track_cover {
+  margin-block: 4px;
+  margin-inline-end: var(--vkui--spacing_size_xl);
 }
 
 .vkap_track_cell_metadata {
   flex: 1;
   min-width: 0;
   padding-block: var(--vkui--spacing_size_l);
-  overflow: hidden;
 }
 
 .vkap_track_cell_heading,
@@ -48,9 +43,23 @@
   white-space: nowrap;
 }
 
-.vkap_track_cell_subtitle {
+/* Preserve horizontal scrolling to the focused artist without allocating scroll areas for idle rows. */
+.vkap_track_cell_native :is(.vkap_track_cell_heading, .vkap_artists):not(:focus-within) {
+  overflow: clip;
+}
+
+.vkap_track_cell_subtitle:not([inert]) {
+  display: contents;
+}
+
+.vkap_track_cell_subtitle[inert],
+.vkap_track_cell_subtitle:not([inert]) > .vkap_artists {
   margin-block-start: var(--vkui--spacing_size_2xs);
+}
+
+.vkap_track_cell_subtitle {
   color: var(--vkui--color_text_secondary);
+  font: var(--vkui--font_footnote--font_weight--regular) var(--vkui--font_footnote--font_size--regular) / var(--vkui--font_footnote--line_height--regular) var(--vkui--font_footnote--font_family--regular);
 }
 
 .vkap_track_cell_after {
@@ -73,10 +82,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: inherit;
   color: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+/* Use the same VKUI headline tokens and compact density as the player. */
+.vkap_track_cell_heading,
+.vkap_track_cell_duration {
+  font: var(--vkui--font_weight_base3) var(--vkui--font_headline1--font_size--regular) / var(--vkui--font_headline1--line_height--regular) var(--vkui--font_headline1--font_family--regular);
+}
+
+.vkap_track_cell_duration {
+  font-weight: var(--vkui--font_headline1--font_weight--regular);
+  color: var(--vkui--color_text_secondary);
+}
+
+@media (max-height: 414.9px), (pointer: fine) and (min-width: 768px) {
+  .vkap_track_cell_heading,
+  .vkap_track_cell_duration {
+    font-size: var(--vkui--font_headline1--font_size--compact);
+    line-height: var(--vkui--font_headline1--line_height--compact);
+  }
 }
 
 .vkap_track_title_button:disabled {
@@ -120,7 +147,8 @@
   visibility: hidden;
 }
 
-.vkap_track_cell_muted {
+.vkap_track_cell_muted,
+.vkap_track_cell_removed > .vkap_track_cover {
   opacity: 0.52;
 }
 
