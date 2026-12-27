@@ -11,11 +11,11 @@ Set `name` and `description` in `chromeValues` and `firefoxValues` in [public/ma
 | Chrome | [Up to 75 characters](https://developer.chrome.com/docs/extensions/reference/manifest/name) | [Up to 132 characters](https://developer.chrome.com/docs/extensions/reference/manifest/description) |
 | [Firefox](https://github.com/mozilla/addons-linter/blob/7dcfe08d9107c0c4dcfa4cabe300c9eada0962de/src/schema/updates/manifest.json#L139-L145) | 2–45 characters | Up to 250 characters |
 
-The drafts below target the first release with [system media controls](docs/ai/state-and-messages.md#media-session). Publish the controls copy only once that package is live in each store. For 3.4.3 use the keyboard shortcuts paragraph below in place of both paragraphs about media keys and the system panel. Keep the published package metadata until the update.
+The drafts below target the release with [system media controls](docs/ai/state-and-messages.md#media-session) and the [catalog optimizations](docs/ai/evidence/rendering.md#queue-size-and-retained-page-data-december-27-2026). For 3.4.3 keep the published package metadata, omit the speed and memory section and replace both paragraphs about media keys and the system panel with the following text.
 
 > Горячие клавиши позволяют ставить музыку на паузу, возобновлять воспроизведение и переключать треки, не открывая плеер.
 
-Describe [background playback](docs/ai/architecture.md#runtime-contexts) without claiming measured CPU or memory savings compared with an open VK tab. Playback limits and advertising refer to the [player](docs/product/behavior.md). VK determines track availability, and stations control their own broadcasts.
+The [Chrome comparison](docs/ai/evidence/rendering.md#separate-site-comparison) used five pairs of Home reloads per metric. The first playable control appeared after 655.7 vs 2,517.9 ms. Tab renderer RSS was 235.1 vs 982.0 MiB. Keep the browser and scope in both listings. The results do not measure Firefox, time to audible playback, background playback or whole-browser memory. The [MIT license](LICENSE) applies to the player code. VK determines track availability, and stations control their own broadcasts.
 
 ## Chrome Web Store
 
@@ -26,6 +26,10 @@ VK Audiopad — плеер для Google Chrome с бесплатным дост
 
 Фоновое воспроизведение
 Окно плеера и вкладку ВКонтакте можно закрыть. Музыка продолжит играть, а браузеру не придётся держать в памяти страницу VK и интерфейс плеера.
+
+Скорость и память
+В нашем тесте в Chrome после перезагрузки «Главной» кнопка воспроизведения становилась доступна в 3,8 раза быстрее, чем на сайте VK Музыки. Процесс отрисовки вкладки занимал на 76% меньше оперативной памяти.
+Как измеряли — https://audiopad.ru/#performance
 
 Управление музыкой
 Пауза, возобновление воспроизведения и переключение треков доступны без открытия плеера. Поддерживаются медиаклавиши и настраиваемые горячие клавиши.
@@ -47,6 +51,10 @@ VK Audiopad — плеер для Google Chrome с бесплатным дост
 
 Доступ к vk.ru нужен для загрузки вашей музыки и работы с плейлистами. Вводить пароль в расширении не нужно.
 
+Открытый исходный код
+Код плеера доступен на GitHub под лицензией MIT. Можно проверить, какие данные запрашивает расширение, или предложить изменения.
+https://github.com/vissh/vkui-audiopad
+
 VK Audiopad — независимое расширение. Доступность отдельных записей определяет ВКонтакте. В эфире радиостанций может звучать реклама.
 
 Поддержка
@@ -67,7 +75,7 @@ For 3.4.3, use this summary if the dashboard accepts the longer format.
 
 > Бесплатный доступ ко всему каталогу музыки ВКонтакте без ограничений по времени. Фоновое воспроизведение без открытой вкладки VK, горячие клавиши, 10-полосный эквалайзер, плейлисты, радио и тексты песен
 
-Use the following Markdown for the detailed description once system controls ship.
+Use the following Markdown for the detailed description once both changes ship.
 
 ```markdown
 **VK Audiopad** — музыкальный плеер для Firefox. Весь каталог VK Музыки доступен бесплатно, без рекламных пауз между треками и без ограничений по времени прослушивания.
@@ -75,6 +83,10 @@ Use the following Markdown for the detailed description once system controls shi
 **Работа в фоне**
 
 Для прослушивания музыки не нужна открытая вкладка ВКонтакте. При закрытии окна плеера Firefox выгружает его интерфейс, а музыка продолжает играть. Очередь и настройки сохраняются.
+
+**Скорость и память**
+
+В [нашем тесте в Chrome](https://audiopad.ru/#performance) после перезагрузки «Главной» кнопка воспроизведения становилась доступна в 3,8 раза быстрее, чем на сайте VK Музыки. Процесс отрисовки вкладки занимал на 76% меньше памяти.
 
 **Управление воспроизведением**
 
@@ -94,6 +106,10 @@ Use the following Markdown for the detailed description once system controls shi
 **Вход в аккаунт**
 
 Войдите на vk.ru в том же профиле Firefox, где установлено дополнение. Доступ к сайту нужен для загрузки вашей музыки и работы с плейлистами. Вводить пароль в плеере не нужно.
+
+**Открытый исходный код**
+
+[Исходный код плеера](https://github.com/vissh/vkui-audiopad) опубликован под лицензией MIT. Можно проверить, как дополнение работает с данными ВКонтакте, и предложить изменения.
 
 VK Audiopad — независимое дополнение. Доступность отдельных записей определяет ВКонтакте. В эфире радиостанций может звучать реклама.
 
@@ -127,6 +143,7 @@ Before submission, reconcile the dashboard disclosures and public privacy policy
 
 ## Revision history
 
+- 2026-12-27 · Added the MIT source link and measured Home reload and renderer memory results for the next release.
 - 2026-12-27 · Browser-specific titles, free catalog access, background playback, system controls for the next release and updated Chrome gallery order.
 - 2026-12-26 · Draft for the next Chrome package and dashboard update. Revised player positioning, setup, controls and account requirements.
 - 3.4.3 · Public Chrome version checked on 2026-12-26.
