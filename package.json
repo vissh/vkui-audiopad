@@ -44,7 +44,7 @@
     "semver": "7.8.6",
     "typescript": "6.0.3",
     "vite": "8.4.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.25.12": true
